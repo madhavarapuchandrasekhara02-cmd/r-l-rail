@@ -754,7 +754,7 @@ export default function AdminProducts() {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2 col-span-2">
+                      <div className="space-y-2 col-span-1">
                         <label className="text-xs font-bold text-[#4A3525] uppercase tracking-widest px-1">GST Rate (%)</label>
                         <div className="space-y-3">
                           <select
@@ -799,6 +799,17 @@ export default function AdminProducts() {
                             </div>
                           )}
                         </div>
+                      </div>
+
+                      <div className="space-y-2 col-span-1">
+                        <label className="text-xs font-bold text-[#4A3525] uppercase tracking-widest px-1">HSN Code</label>
+                        <input
+                          type="text"
+                          value={form.hsn_code || ''}
+                          onChange={(e) => setForm({ ...form, hsn_code: e.target.value })}
+                          className="w-full px-5 py-4 bg-[#FAF9F6]/50 border border-[#E5C492] rounded-2xl text-sm focus:outline-none focus:ring-4 focus:ring-[#B37943]/5 transition-all text-[#4A3525] font-medium"
+                          placeholder="e.g. 33051090"
+                        />
                       </div>
                     </div>
 
