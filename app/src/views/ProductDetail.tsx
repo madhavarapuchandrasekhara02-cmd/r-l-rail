@@ -110,7 +110,20 @@ export default function ProductDetail({ initialProduct }: { initialProduct?: any
             <h1 className="text-3xl sm:text-4xl font-serif text-[#4A3525] mt-4 mb-4">{product.name}</h1>
             <div className="flex items-center gap-2 mb-4">
               <div className="flex items-center gap-0.5">
-                {Array.from({ length: 5 }).map((_, i) => (<Star key={i} className={`w-4 h-4 ${i < Math.round(product.rating || 0) ? 'text-[#B37943] fill-[#B37943]' : 'text-[#E5C492]/40'}`} />))}
+                {Array.from({ length: 5 }).map((_, i) => {
+                  const rating = product.rating || 4.5;
+                  const fillPercentage = Math.max(0, Math.min(100, (rating - i) * 100));
+                  return (
+                    <span className="relative inline-block w-4 h-4" key={i}>
+                      {/* Gray Empty Star in background */}
+                      <Star className="absolute inset-0 w-4 h-4 text-[#E5C492]/40 fill-none" />
+                      {/* Colored Star clipped by a width container */}
+                      <span className="absolute inset-0 block overflow-hidden" style={{ width: `${fillPercentage}%` }}>
+                        <Star className="w-4 h-4 text-[#B37943] fill-[#B37943] max-w-none" />
+                      </span>
+                    </span>
+                  );
+                })}
               </div>
               <span className="text-sm text-[#8B7355]">{product.rating || '4.5'}</span>
             </div>
