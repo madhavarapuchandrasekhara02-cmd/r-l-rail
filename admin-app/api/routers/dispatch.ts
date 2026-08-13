@@ -127,6 +127,17 @@ export const dispatchRouter = createRouter({
 
           const paymentMode = 'Pre-paid'
 
+          // Determine primary HSN code based on highest GST rate (to comply with transit tax regulations)
+          let primaryItem = order.order_items?.[0]
+          if (order.order_items && order.order_items.length > 1) {
+            for (const item of order.order_items) {
+              if ((item.gst_rate || 0) > (primaryItem?.gst_rate || 0)) {
+                primaryItem = item
+              }
+            }
+          }
+          const primaryHsn = primaryItem?.hsn_code || '33051090'
+
           shipmentObjs.push({
             client: DELHIVERY_CLIENT_NAME,
             name: sanitizeForDelhivery(order.customer_name),
@@ -147,7 +158,7 @@ export const dispatchRouter = createRouter({
             seller_name: SELLER_NAME,
             seller_add: sanitizeForDelhivery(SELLER_ADDRESS),
             seller_gst_tin: SELLER_GSTIN,
-            hsn_code: (order.order_items?.[0] as any)?.hsn_code || '33051090',
+            hsn_code: primaryHsn,
             return_name: SELLER_NAME,
             return_add: sanitizeForDelhivery(SELLER_ADDRESS),
             return_pin: DELHIVERY_ORIGIN_PINCODE,
