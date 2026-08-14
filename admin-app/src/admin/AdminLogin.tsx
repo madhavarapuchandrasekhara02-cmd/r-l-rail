@@ -25,8 +25,7 @@ export default function AdminLogin() {
         password,
       })
 
-      if (data.token) {
-        document.cookie = `admin-token=${encodeURIComponent(data.token)}; path=/; max-age=86400; SameSite=Strict; Secure`
+      if (data.success) {
         router.push('/')
       } else {
         setError('Login failed')

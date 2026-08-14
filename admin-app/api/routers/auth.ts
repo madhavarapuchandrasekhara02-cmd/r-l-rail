@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { createRouter, publicQuery } from '../trpc-middleware'
+import { createRouter, publicQuery, rateLimitedProcedure } from '../trpc-middleware'
 import { db } from '../lib/db'
 import { verifyPassword, signToken } from '../lib/auth'
 import { env } from '../../src/lib/env'
@@ -12,14 +12,14 @@ const ADMIN_EMAILS = (env.ADMIN_EMAILS || "")
   .filter(Boolean);
 
 export const authRouter = createRouter({
-  login: publicQuery
+  login: rateLimitedProcedure
     .input(
       z.object({
         email: z.string().email(),
         password: z.string().min(1),
       })
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       try {
         const emailLower = input.email.trim().toLowerCase()
         
@@ -62,9 +62,14 @@ export const authRouter = createRouter({
           email: user.email,
         })
         
+        // Set HttpOnly, Secure, SameSite=Strict cookie server-side
+        ctx.resHeaders.append(
+          'Set-Cookie',
+          `admin-token=${encodeURIComponent(token)}; Path=/; Max-Age=86400; HttpOnly; Secure; SameSite=Strict`
+        )
+
         return {
           success: true,
-          token,
         }
       } catch (err: any) {
         if (err instanceof TRPCError) throw err
@@ -74,5 +79,14 @@ export const authRouter = createRouter({
           message: err.message || 'Login failed',
         })
       }
+    }),
+
+  logout: publicQuery
+    .mutation(async ({ ctx }) => {
+      ctx.resHeaders.append(
+        'Set-Cookie',
+        'admin-token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Strict'
+      )
+      return { success: true }
     }),
 })

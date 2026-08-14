@@ -8,7 +8,7 @@ import { authRouter } from "./routers/auth";
 
 export const appRouter = createRouter({
   ping: publicQuery.query(() => ({ ok: true, ts: Date.now() })),
-  verifyAdmin: adminQuery.query(() => ({ authorized: true })),
+  verifyAdmin: adminQuery.query(({ ctx }) => ({ authorized: true, email: ctx.user?.email })),
   auth: authRouter,
   shipping: shippingRouter,
   order: orderRouter,

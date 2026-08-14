@@ -36,29 +36,31 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
 
     async function checkAuth() {
-      const token = getCookie('admin-token')
-      if (!token) {
-        router.push('/login')
-      } else {
-        try {
-          const res = await checkRole()
-          if (res.error) throw res.error
-          
-          setSession({ user: { email: 'admin@rootsandleaves.in' } })
+      try {
+        const res = await checkRole()
+        if (res.isSuccess && res.data?.authorized) {
+          setSession({ user: { email: res.data.email || 'admin@rootsandleaves.in' } })
           setLoading(false)
-        } catch (err) {
-          alert("Access Denied: You are not authorized to access the admin portal.")
-          document.cookie = 'admin-token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;'
+        } else {
           router.push('/login')
         }
+      } catch (err) {
+        router.push('/login')
       }
     }
     checkAuth()
   }, [router, isLoginPage, location, checkRole])
 
+  const logoutMutation = trpc.auth.logout.useMutation()
+
   const handleLogout = async () => {
-    document.cookie = 'admin-token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;'
-    router.push('/login')
+    try {
+      await logoutMutation.mutateAsync()
+    } catch (err) {
+      console.error('Logout error:', err)
+    } finally {
+      router.push('/login')
+    }
   }
   const [showAdvanced, setShowAdvanced] = useState(false)
 
