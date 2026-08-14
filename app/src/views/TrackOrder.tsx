@@ -5,6 +5,7 @@ import { Search, Package, MapPin, Calendar, Clock, AlertCircle, ShoppingBag, Tru
 // Removed direct supabase client import for security hardening
 import PageWrapper from '@/components/PageWrapper'
 import { trpc } from '@/providers/trpc'
+import { formatDate } from '@/lib/utils'
 
 const fadeUp = {
   initial: { opacity: 0, y: 20 },
@@ -299,7 +300,7 @@ export default function TrackOrder() {
                       <div className="flex items-center gap-8 text-[11px] font-sans border-l border-[#EADCC8]/40 pl-8">
                         <div className="flex flex-col">
                           <span className="text-[#8B7355] opacity-60 uppercase tracking-tighter mb-0.5">Ritual Date</span>
-                          <span className="text-[#4A3525] font-bold">{new Date(order.created_at).toLocaleDateString()}</span>
+                          <span className="text-[#4A3525] font-bold">{formatDate(order.created_at)}</span>
                         </div>
                         <div className="flex flex-col">
                           <span className="text-[#8B7355] opacity-60 uppercase tracking-tighter mb-0.5">Total Value</span>

@@ -34,6 +34,7 @@
     "server-only": "^0.0.1",
     "sharp": "^0.35.3",
     "sonner": "^2.0.7",
+    "ssh2": "^1.17.0",
     "superjson": "^2.2.6",
     "tailwind-merge": "^3.4.0",
     "zod": "^4.3.5"

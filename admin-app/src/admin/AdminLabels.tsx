@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from 'react'
 import { trpc } from '@/providers/trpc'
 import { downloadBulkLabels } from '@/lib/pdf'
 import { toast } from 'sonner'
+import { formatDate } from '@/lib/utils'
 import {
   FileText,
   Search,
@@ -123,7 +124,7 @@ export default function AdminLabels() {
                       <input type="checkbox" checked={selectedWaybills.includes(s.waybill)} onChange={() => toggleWaybill(s.waybill)} className="rounded border-[#E5C492] text-[#4A3525] focus:ring-[#4A3525] cursor-pointer" />
                     </td>
                     <td className="py-4 px-4">
-                      <div className="font-semibold">{new Date(s.created_at).toLocaleDateString()}</div>
+                      <div className="font-semibold">{formatDate(s.created_at)}</div>
                       <div className="text-[10px] text-[#B37943]">{new Date(s.created_at).toLocaleTimeString()}</div>
                     </td>
                     <td className="py-4 px-4 font-mono font-bold">{s.waybill}</td>

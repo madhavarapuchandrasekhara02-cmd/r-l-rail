@@ -5,6 +5,7 @@ import { getPackedWeight, TARE_WEIGHT } from '@/lib/weight'
 import { trpc } from '@/providers/trpc'
 import { downloadBulkLabels } from '@/lib/pdf'
 import { toast } from 'sonner'
+import { formatDate } from '@/lib/utils'
 
 const STATUS_OPTIONS = [
   { value: 'Pending', label: 'Pending', color: 'bg-amber-50 text-amber-700 border-amber-200' },
@@ -560,7 +561,7 @@ export default function AdminOrders() {
               <div className="flex justify-between items-center mb-2">
                 <div>
                   <h3 className="text-sm font-bold text-[#4A3525]">{order.order_number}</h3>
-                  <p className="text-[9px] text-[#B37943] uppercase font-bold tracking-tighter">{new Date(order.created_at).toLocaleDateString()}</p>
+                  <p className="text-[9px] text-[#B37943] uppercase font-bold tracking-tighter">{formatDate(order.created_at)}</p>
                 </div>
                 <div className="flex items-center gap-3">
                    <select 
@@ -634,7 +635,7 @@ export default function AdminOrders() {
                       <div className="flex flex-col">
                         <span className="text-sm font-bold text-[#4A3525] group-hover:text-[#B37943] transition-colors">{order.order_number}</span>
                         <span className="text-[10px] font-bold text-[#B37943] uppercase tracking-widest mt-1.5 flex items-center gap-1.5">
-                          <Calendar className="w-3 h-3" /> {new Date(order.created_at).toLocaleDateString()}
+                          <Calendar className="w-3 h-3" /> {formatDate(order.created_at)}
                         </span>
                       </div>
                     </td>

@@ -16,6 +16,7 @@ import {
   AlertTriangle
 } from 'lucide-react'
 import { trpc } from '@/providers/trpc'
+import { formatDate } from '@/lib/utils'
 
 const fadeUp = {
   initial: { opacity: 0, y: 15 },
@@ -197,7 +198,7 @@ export default function AdminTracker() {
                         </span>
                       </div>
                       <div className="text-[10px] text-[#B37943] mt-1">
-                        Placed on {new Date(ord.created_at).toLocaleDateString()} | Recipient: <strong>{ord.customer_name}</strong>
+                        Placed on {formatDate(ord.created_at)} | Recipient: <strong>{ord.customer_name}</strong>
                       </div>
                     </div>
                     <button
@@ -276,7 +277,7 @@ export default function AdminTracker() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-[10px] text-[#B37943] font-sans">Created on {new Date(order.created_at).toLocaleDateString()}</div>
+                      <div className="text-[10px] text-[#B37943] font-sans">Created on {formatDate(order.created_at)}</div>
                       <div className="text-xs font-bold text-[#4A3525] font-serif mt-0.5">Value: ₹{order.total}</div>
                     </div>
                   </header>
