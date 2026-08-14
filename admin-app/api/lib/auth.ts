@@ -11,11 +11,11 @@ export interface AdminPayload {
 }
 
 export function signToken(payload: AdminPayload): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' })
+  return jwt.sign(payload, JWT_SECRET, { expiresIn: '24h', issuer: 'ral-admin', audience: 'ral' })
 }
 
 export function verifyToken(token: string): AdminPayload {
-  return jwt.verify(token, JWT_SECRET) as AdminPayload
+  return jwt.verify(token, JWT_SECRET, { issuer: 'ral-admin', audience: 'ral' }) as AdminPayload
 }
 
 export async function hashPassword(password: string): Promise<string> {

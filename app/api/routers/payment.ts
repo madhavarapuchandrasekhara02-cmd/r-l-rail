@@ -99,10 +99,10 @@ export const paymentRouter = createRouter({
           currency: 'INR',
           receipt: dbOrder.id,
         }
-        console.log('[Razorpay Order Creation API] Request Payload:', JSON.stringify(razorpayPayload, null, 2))
+        console.log(`[Razorpay] Creating order for ${dbOrder.order_number}, amount: ${amountInPaise} paise`)
 
         const order = await createRazorpayOrder(amountInPaise, dbOrder.id)
-        console.log('[Razorpay Order Creation API] Response Payload:', JSON.stringify(order, null, 2))
+        console.log(`[Razorpay] Order created: ${order.id}, amount: ${order.amount}`)
 
         // 4. Update the order total and the razorpay order reference in Database
         await db.query(

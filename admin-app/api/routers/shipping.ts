@@ -1,12 +1,12 @@
 import { z } from 'zod'
-import { createRouter, publicQuery } from '../trpc-middleware'
+import { createRouter, adminQuery } from '../trpc-middleware'
 import { env } from '../../src/lib/env'
 
 const DELHIVERY_API_TOKEN = env.DELHIVERY_API_TOKEN
 const DELHIVERY_BASE = env.DELHIVERY_BASE_URL
 
 export const shippingRouter = createRouter({
-  trackShipment: publicQuery
+  trackShipment: adminQuery
     .input(z.object({ waybill: z.string() }))
     .query(async ({ input }) => {
       try {

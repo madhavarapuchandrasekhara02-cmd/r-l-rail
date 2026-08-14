@@ -6,7 +6,7 @@ import { env } from '../../../../lib/env'
 export async function POST(req: NextRequest) {
   try {
     // 1. Authorize webhook request using secret header token
-    const token = req.headers.get('X-Delhivery-Token') || new URL(req.url).searchParams.get('token')
+    const token = req.headers.get('X-Delhivery-Token')
 
     if (!token || token !== env.DELHIVERY_WEBHOOK_SECRET) {
       console.warn('[Delhivery Webhook] Unauthorized status update attempt blocked')

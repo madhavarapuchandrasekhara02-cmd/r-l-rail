@@ -104,6 +104,44 @@ const rateLimiter = t.middleware(async ({ ctx, next }) => {
   return next();
 });
 
+// Dedicated rate limiter for tracking queries (prevents phone number enumeration)
+const TRACK_LIMIT_MAX = 5; // Max 5 tracking requests per window
+const TRACK_LIMIT_WINDOW_MS = 10 * 60 * 1000; // 10-minute window
+const trackIpCounts = new Map<string, { count: number; expiresAt: number }>();
+let lastTrackCleanup = Date.now();
+
+const trackRateLimiter = t.middleware(async ({ ctx, next }) => {
+  const ip = ctx.req.headers.get('x-forwarded-for') || ctx.req.headers.get('x-real-ip') || '127.0.0.1';
+  const nowMs = Date.now();
+
+  // Periodic cleanup to prevent memory leak (every 10 minutes)
+  if (nowMs - lastTrackCleanup > TRACK_LIMIT_WINDOW_MS) {
+    lastTrackCleanup = nowMs;
+    for (const [key, val] of trackIpCounts.entries()) {
+      if (nowMs > val.expiresAt) trackIpCounts.delete(key);
+    }
+  }
+
+  const state = trackIpCounts.get(ip) || { count: 0, expiresAt: nowMs + TRACK_LIMIT_WINDOW_MS };
+  if (nowMs > state.expiresAt) {
+    state.count = 1;
+    state.expiresAt = nowMs + TRACK_LIMIT_WINDOW_MS;
+  } else {
+    state.count++;
+  }
+  trackIpCounts.set(ip, state);
+
+  if (state.count > TRACK_LIMIT_MAX) {
+    throw new TRPCError({
+      code: "TOO_MANY_REQUESTS",
+      message: "Too many tracking requests. Please wait 10 minutes and try again.",
+    });
+  }
+
+  return next();
+});
+
 export const createRouter = t.router;
 export const publicQuery = t.procedure;
+export const rateLimitedQuery = t.procedure.use(trackRateLimiter);
 export const publicMutation = t.procedure.use(rateLimiter);

@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import { createRouter, publicQuery, publicMutation } from '../trpc-middleware'
+import { createRouter, publicQuery, publicMutation, rateLimitedQuery } from '../trpc-middleware'
 import { db } from '../lib/db'
 import { env } from '../../src/lib/env'
 
 export const orderRouter = createRouter({
   // Secure Guest Tracking: resolves phone number/order number and returns specific records securely
-  track: publicQuery
+  track: rateLimitedQuery
     .input(
       z.object({
         query: z.string().trim().min(1).max(100),
@@ -126,9 +126,9 @@ export const orderRouter = createRouter({
           z.object({
             productId: z.string(),
             variantId: z.string(),
-            quantity: z.number().min(1),
+            quantity: z.number().min(1).max(50),
           })
-        ),
+        ).min(1).max(20),
       })
     )
     .mutation(async ({ input }) => {
