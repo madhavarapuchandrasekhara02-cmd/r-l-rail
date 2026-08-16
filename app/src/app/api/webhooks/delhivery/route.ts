@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 export const dynamic = 'force-dynamic'
+import crypto from 'crypto'
 import { db } from '../../../../../api/lib/db'
 import { env } from '../../../../lib/env'
 
 export async function POST(req: NextRequest) {
   try {
-    // 1. Authorize webhook request using secret header token
-    const token = req.headers.get('X-Delhivery-Token')
+    // 1. Authorize webhook request using secret header token (timing-safe check)
+    const token = req.headers.get('X-Delhivery-Token') || ''
+    const tokenBuf = Buffer.from(token)
+    const secretBuf = Buffer.from(env.DELHIVERY_WEBHOOK_SECRET || '')
 
-    if (!token || token !== env.DELHIVERY_WEBHOOK_SECRET) {
+    if (tokenBuf.length !== secretBuf.length || !crypto.timingSafeEqual(tokenBuf, secretBuf)) {
       console.warn('[Delhivery Webhook] Unauthorized status update attempt blocked')
       return new NextResponse('Unauthorized', { status: 401 })
     }

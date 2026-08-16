@@ -6,10 +6,22 @@ const globalForDb = globalThis as unknown as {
 
 function getPool(): Pool {
   if (!globalForDb.pool) {
+    const isLocalOrDirect = 
+      process.env.DATABASE_URL?.includes('localhost') || 
+      process.env.DATABASE_URL?.includes('127.0.0.1') || 
+      process.env.DATABASE_URL?.includes('200.141.0.240') || 
+      process.env.DATABASE_URL?.includes('roots-leaves-db')
+
+    const sslOption = isLocalOrDirect
+      ? false
+      : process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true'
+        ? { rejectUnauthorized: true }
+        : { rejectUnauthorized: false }
+
     globalForDb.pool = new Pool({
       connectionString: process.env.DATABASE_URL,
-      ssl: process.env.DATABASE_URL?.includes('localhost') || process.env.DATABASE_URL?.includes('roots-leaves-db') || process.env.DATABASE_URL?.includes('127.0.0.1') ? false : { rejectUnauthorized: false },
-      max: 5,
+      ssl: sslOption,
+      max: 15,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 5000,
       statement_timeout: 30000,
