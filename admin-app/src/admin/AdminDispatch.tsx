@@ -396,6 +396,8 @@ export default function AdminDispatch() {
   const handleDownloadRangePDF = () => {
     let matches: any[] = []
 
+    const packableOrders = [...actionOrders, ...awaitingOrders]
+
     if (rangeModalTab === 'date') {
       if (!rangeModalFromDate || !rangeModalToDate) {
         toast.error("Please enter both start and end dates.")
@@ -407,13 +409,13 @@ export default function AdminDispatch() {
       const end = new Date(rangeModalToDate)
       end.setHours(23, 59, 59, 999)
 
-      matches = allOrdersList.filter(o => {
+      matches = packableOrders.filter(o => {
         const oDate = new Date(o.created_at)
         return oDate >= start && oDate <= end
       })
 
       if (matches.length === 0) {
-        toast.error("No orders found within selected date span.")
+        toast.error("No pending packed/paid orders found within selected date span.")
         return
       }
     } else {
@@ -430,13 +432,13 @@ export default function AdminDispatch() {
         return
       }
 
-      matches = allOrdersList.filter(o => {
+      matches = packableOrders.filter(o => {
         const oNum = parseInt(o.order_number?.replace(/[^0-9]/g, '') || '0', 10)
         return oNum >= start && oNum <= end
       })
 
       if (matches.length === 0) {
-        toast.error(`No orders found in range ${start} to ${end}.`)
+        toast.error(`No pending packed/paid orders found in range ${start} to ${end}.`)
         return
       }
     }
