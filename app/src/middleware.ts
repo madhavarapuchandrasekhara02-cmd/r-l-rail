@@ -46,7 +46,7 @@ export function middleware(request: NextRequest) {
   );
   response.headers.set(
     'Permissions-Policy',
-    'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.razorpay.com")'
+    'camera=(), microphone=(), geolocation=(), payment=*'
   );
   
   // Content Security Policy — whitelists only the exact external domains this app requires.
