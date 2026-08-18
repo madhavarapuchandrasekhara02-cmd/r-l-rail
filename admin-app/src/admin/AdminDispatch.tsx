@@ -33,8 +33,8 @@ export default function AdminDispatch() {
   const [orders, setOrders] = useState<any[]>([])
   const [shipments, setShipments] = useState<any[]>([])
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([])
+  const [activeTab, setActiveTab] = useState<'action' | 'awaiting' | 'intransit' | 'delivered' | 'exceptions'>('action')
   const [searchQuery, setSearchQuery] = useState('')
-  const [activeTab, setActiveTab] = useState<'action' | 'awaiting' | 'intransit' | 'exceptions'>('action')
   const [shipmentResults, setShipmentResults] = useState<any>(null)
   const [showResultsModal, setShowResultsModal] = useState(false)
   const [resultsData, setResultsData] = useState<any>(null)
@@ -70,6 +70,7 @@ export default function AdminDispatch() {
   const dispatchOrdersMutation = trpc.dispatch.dispatchOrders.useMutation()
   const schedulePickupMutation = trpc.dispatch.schedulePickup.useMutation()
   const getWaybillsMutation = trpc.dispatch.getWaybills.useMutation()
+  const markOrderDeliveredMutation = trpc.dispatch.markOrderDelivered.useMutation()
   const deleteOrderMutation = trpc.order.delete.useMutation()
 
   const { data: listData, refetch: refetchOrders, isLoading: isLoadingOrders } = trpc.order.list.useQuery({ limit: 10000 })
@@ -117,7 +118,7 @@ export default function AdminDispatch() {
   const { data: recentShipments } = trpc.dispatch.getRecentShipments.useQuery(undefined)
 
   // Group items by tabs
-  const { actionOrders, awaitingOrders, inTransitOrders, exceptionOrders } = useMemo(() => {
+  const { actionOrders, awaitingOrders, inTransitOrders, deliveredOrders, exceptionOrders, allOrdersList } = useMemo(() => {
     const q = searchQuery.toLowerCase()
     
     let allOrders = orders.map(o => {
@@ -128,7 +129,7 @@ export default function AdminDispatch() {
       return o
     })
 
-    // Guarantee FIFO (oldest first) by sorting explicitly by the numeric part of the order number
+    // Default sorting FIFO (oldest first)
     allOrders.sort((a, b) => {
       const aNum = parseInt(a.order_number?.replace(/[^0-9]/g, '') || '0', 10)
       const bNum = parseInt(b.order_number?.replace(/[^0-9]/g, '') || '0', 10)
@@ -145,7 +146,19 @@ export default function AdminDispatch() {
 
     const actionOrders = filtered.filter(o => o.status === 'Paid')
     const awaitingOrders = filtered.filter(o => o.status === 'Packed')
-    const inTransitOrders = filtered.filter(o => o.status === 'Shipped')
+    
+    // Sort In Transit, Delivered, and Exceptions NEWEST FIRST (bNum - aNum)
+    const inTransitOrders = filtered.filter(o => o.status === 'Shipped').sort((a, b) => {
+      const aNum = parseInt(a.order_number?.replace(/[^0-9]/g, '') || '0', 10)
+      const bNum = parseInt(b.order_number?.replace(/[^0-9]/g, '') || '0', 10)
+      return bNum - aNum
+    })
+
+    const deliveredOrders = filtered.filter(o => o.status === 'Delivered').sort((a, b) => {
+      const aNum = parseInt(a.order_number?.replace(/[^0-9]/g, '') || '0', 10)
+      const bNum = parseInt(b.order_number?.replace(/[^0-9]/g, '') || '0', 10)
+      return bNum - aNum
+    })
     
     const exceptionOrders = filtered.filter(o => {
       if (o.status === 'Returned' || o.status === 'RTO') {
@@ -155,15 +168,20 @@ export default function AdminDispatch() {
       if (!s) return false
       const status = (s.tracking_status || '').toLowerCase()
       return status.includes('undelivered') || status.includes('rto') || status.includes('exception')
+    }).sort((a, b) => {
+      const aNum = parseInt(a.order_number?.replace(/[^0-9]/g, '') || '0', 10)
+      const bNum = parseInt(b.order_number?.replace(/[^0-9]/g, '') || '0', 10)
+      return bNum - aNum
     })
 
-    return { actionOrders, awaitingOrders, inTransitOrders, exceptionOrders }
+    return { actionOrders, awaitingOrders, inTransitOrders, deliveredOrders, exceptionOrders, allOrdersList: filtered }
   }, [orders, searchQuery, recentShipments])
 
   const currentList = 
     activeTab === 'action' ? actionOrders :
     activeTab === 'awaiting' ? awaitingOrders :
-    activeTab === 'intransit' ? inTransitOrders : exceptionOrders
+    activeTab === 'intransit' ? inTransitOrders :
+    activeTab === 'delivered' ? deliveredOrders : exceptionOrders
 
   const toggleOrder = (id: string) => {
     setSelectedOrderIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
@@ -389,13 +407,13 @@ export default function AdminDispatch() {
       const end = new Date(rangeModalToDate)
       end.setHours(23, 59, 59, 999)
 
-      matches = actionOrders.filter(o => {
+      matches = allOrdersList.filter(o => {
         const oDate = new Date(o.created_at)
         return oDate >= start && oDate <= end
       })
 
       if (matches.length === 0) {
-        toast.error("No paid orders found within selected date span.")
+        toast.error("No orders found within selected date span.")
         return
       }
     } else {
@@ -412,13 +430,13 @@ export default function AdminDispatch() {
         return
       }
 
-      matches = actionOrders.filter(o => {
+      matches = allOrdersList.filter(o => {
         const oNum = parseInt(o.order_number?.replace(/[^0-9]/g, '') || '0', 10)
         return oNum >= start && oNum <= end
       })
 
       if (matches.length === 0) {
-        toast.error(`No paid orders found in range ${start} to ${end}.`)
+        toast.error(`No orders found in range ${start} to ${end}.`)
         return
       }
     }
@@ -544,12 +562,13 @@ export default function AdminDispatch() {
             { id: 'action', label: 'Action Required', count: actionOrders.length, desc: 'Paid' },
             { id: 'awaiting', label: 'Awaiting Courier', count: awaitingOrders.length, desc: 'Packed' },
             { id: 'intransit', label: 'In Transit', count: inTransitOrders.length, desc: 'Shipped' },
+            { id: 'delivered', label: 'Delivered', count: deliveredOrders.length, desc: 'Completed' },
             { id: 'exceptions', label: 'Exceptions', count: exceptionOrders.length, desc: 'Issues' },
           ].map(tab => (
             <button
               key={tab.id}
               onClick={() => { setActiveTab(tab.id as any); setSelectedOrderIds([]) }}
-              className={`flex flex-col min-w-[140px] p-3 rounded-2xl border transition-all text-left ${
+              className={`flex flex-col min-w-[130px] p-3 rounded-2xl border transition-all text-left ${
                 activeTab === tab.id 
                   ? 'bg-[#4A3525] border-[#4A3525] text-white shadow-md' 
                   : 'bg-white border-[#E5C492]/80 text-[#4A3525] hover:bg-[#FAF9F6]'
@@ -708,14 +727,16 @@ export default function AdminDispatch() {
             </button>
           )}
           
-          {activeTab === 'action' ? (
+          {activeTab === 'action' && (
             <button
               onClick={handlePrintUnserviceableAction}
               className="h-9 px-4 bg-white border border-[#E5C492] text-[#4A3525] hover:bg-[#FAF3E8] rounded-xl text-[10px] font-sans font-bold uppercase tracking-wider transition-all flex items-center gap-2 active:scale-[0.98] flex-1 sm:flex-none justify-center"
             >
               <FileText className="w-3.5 h-3.5 text-rose-500" /> Print Unserviceable
             </button>
-          ) : (
+          )}
+
+          {activeTab === 'awaiting' && (
             <button
               onClick={handlePrintSelected}
               disabled={selectedOrderIds.length === 0}
@@ -836,10 +857,31 @@ export default function AdminDispatch() {
                       </span>
                     </td>
                     <td className="py-4 px-4 text-right">
-                      {o.shipments?.[0]?.waybill ? (
-                        <div className="flex flex-col items-end gap-1">
-                          {o.shipments[0].waybill === 'UNSERVICEABLE' ? (
-                            <div className="flex items-center gap-1.5">
+                      {(() => {
+                        const s = o.shipments?.[0]
+                        const waybill = s?.waybill
+                        const courier = s?.courier_partner || 'Delhivery'
+                        const isManualShipment = courier === 'DTDC' || courier === 'Manual' || waybill?.startsWith('MANUAL-')
+
+                        if (!waybill) {
+                          return (
+                            <div className="flex flex-col items-end gap-1">
+                              <span className="text-[9px] text-gray-400 font-sans uppercase tracking-widest">None</span>
+                              {(o.status === 'Returned' || o.status === 'RTO') && (
+                                <button
+                                  onClick={() => handleDeleteOrder(o.id, o.order_number)}
+                                  className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1 shrink-0 shadow-sm"
+                                >
+                                  Delete Order
+                                </button>
+                              )}
+                            </div>
+                          )
+                        }
+
+                        if (waybill === 'UNSERVICEABLE') {
+                          return (
+                            <div className="flex items-center gap-1.5 justify-end">
                               <span className="text-[9px] font-sans font-bold uppercase tracking-wider px-2 py-1 rounded border bg-rose-50 border-rose-100 text-rose-700">⚠️ Unserviceable</span>
                               <button
                                 onClick={() => handleAssignToManual(o.id, o.order_number)}
@@ -848,34 +890,75 @@ export default function AdminDispatch() {
                                 Dispatch (Manual)
                               </button>
                             </div>
-                          ) : (
-                            <>
-                              <span className="font-mono text-[9px] text-[#B37943] font-bold">AWB: {o.shipments[0].waybill}</span>
-                              <button onClick={() => triggerLabelDownload([o.shipments[0].waybill])} className="text-[9px] text-[#4A3525] hover:text-[#B37943] uppercase tracking-widest font-bold underline cursor-pointer">Download</button>
-                            </>
-                          )}
-                          {(o.status === 'Returned' || o.status === 'RTO') && (
-                            <button
-                              onClick={() => handleDeleteOrder(o.id, o.order_number)}
-                              className="mt-1 px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1 shrink-0 shadow-sm"
-                            >
-                              Delete Order
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="flex flex-col items-end gap-1">
-                          <span className="text-[9px] text-gray-400 font-sans uppercase tracking-widest">None</span>
-                          {(o.status === 'Returned' || o.status === 'RTO') && (
-                            <button
-                              onClick={() => handleDeleteOrder(o.id, o.order_number)}
-                              className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1 shrink-0 shadow-sm"
-                            >
-                              Delete Order
-                            </button>
-                          )}
-                        </div>
-                      )}
+                          )
+                        }
+
+                        if (isManualShipment) {
+                          return (
+                            <div className="flex flex-col items-end gap-1">
+                              <span className="text-[8px] font-sans font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                                {courier === 'Manual' ? 'DTDC Express' : courier}
+                              </span>
+                              <span className="font-mono text-[9px] text-[#4A3525] font-bold">
+                                {waybill.startsWith('MANUAL-') ? `Code: ${waybill}` : `AWB: ${waybill}`}
+                              </span>
+                              <button 
+                                onClick={() => {
+                                  const doc = generateAlternativeCourierPDF([o])
+                                  doc.save(getFormattedFilename(`dtdc-${o.order_number}`, 'pdf'))
+                                  toast.success('Downloaded DTDC address slip!')
+                                }} 
+                                className="text-[9px] text-[#B37943] hover:text-[#4A3525] uppercase tracking-widest font-bold underline cursor-pointer"
+                              >
+                                ALT SHEET
+                              </button>
+                              {activeTab === 'intransit' && (
+                                <button
+                                  onClick={async () => {
+                                    const res = await markOrderDeliveredMutation.mutateAsync({ orderId: o.id })
+                                    if (res.success) {
+                                      toast.success(`Order ${o.order_number} marked as Delivered!`)
+                                      loadData()
+                                    }
+                                  }}
+                                  className="mt-1 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[8px] font-sans font-bold uppercase tracking-wider cursor-pointer"
+                                >
+                                  Mark Delivered
+                                </button>
+                              )}
+                            </div>
+                          )
+                        }
+
+                        return (
+                          <div className="flex flex-col items-end gap-1">
+                            <span className="font-mono text-[9px] text-[#B37943] font-bold">AWB: {waybill}</span>
+                            <button onClick={() => triggerLabelDownload([waybill])} className="text-[9px] text-[#4A3525] hover:text-[#B37943] uppercase tracking-widest font-bold underline cursor-pointer">Download</button>
+                            {activeTab === 'intransit' && (
+                              <button
+                                onClick={async () => {
+                                  const res = await markOrderDeliveredMutation.mutateAsync({ orderId: o.id })
+                                  if (res.success) {
+                                    toast.success(`Order ${o.order_number} marked as Delivered!`)
+                                    loadData()
+                                  }
+                                }}
+                                className="mt-1 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[8px] font-sans font-bold uppercase tracking-wider cursor-pointer"
+                              >
+                                Mark Delivered
+                              </button>
+                            )}
+                            {(o.status === 'Returned' || o.status === 'RTO') && (
+                              <button
+                                onClick={() => handleDeleteOrder(o.id, o.order_number)}
+                                className="mt-1 px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1 shrink-0 shadow-sm"
+                              >
+                                Delete Order
+                              </button>
+                            )}
+                          </div>
+                        )
+                      })()}
                     </td>
                   </tr>
                 ))}

@@ -425,7 +425,7 @@ export const dispatchRouter = createRouter({
   getWaybills: adminMutation
     .input(z.object({ orderIds: z.array(z.string().uuid()).max(100).optional() }))
     .mutation(async ({ input }) => {
-      let queryStr = "SELECT waybill FROM shipments WHERE waybill IS NOT NULL"
+      let queryStr = "SELECT waybill FROM shipments WHERE waybill IS NOT NULL AND waybill != 'UNSERVICEABLE' AND waybill NOT LIKE 'MANUAL-%' AND (courier_partner IS NULL OR courier_partner = 'Delhivery' OR courier_partner = '')"
       const params: any[] = []
 
       if (input.orderIds && input.orderIds.length > 0) {
@@ -437,6 +437,21 @@ export const dispatchRouter = createRouter({
 
       const { rows } = await db.query(queryStr, params)
       return (rows || []).map(s => s.waybill).filter(Boolean) as string[]
+    }),
+
+  markOrderDelivered: adminMutation
+    .input(z.object({ orderId: z.string().uuid() }))
+    .mutation(async ({ input }) => {
+      try {
+        await db.query(
+          "UPDATE orders SET status = 'Delivered', updated_at = $1 WHERE id = $2",
+          [new Date().toISOString(), input.orderId]
+        )
+        return { success: true }
+      } catch (err: any) {
+        console.error('[Dispatch] markOrderDelivered error:', err)
+        return { success: false, error: err.message || 'Failed to mark order as delivered' }
+      }
     }),
 
   schedulePickup: adminMutation
