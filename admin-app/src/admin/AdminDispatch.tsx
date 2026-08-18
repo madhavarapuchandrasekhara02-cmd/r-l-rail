@@ -441,46 +441,16 @@ export default function AdminDispatch() {
       }
     }
 
-    const toastId = toast.loading(`Processing range labels for ${matches.length} orders...`)
+    const toastId = toast.loading('Generating shipping sheet...')
     setShowPrintRangeModal(false)
 
     try {
-      // Partition matches into Delhivery orders vs Manual/DTDC/Alternative orders
-      const delhiveryWaybills: string[] = []
-      const manualOrders: any[] = []
-
-      for (const o of matches) {
-        const s = o.shipments?.[0]
-        const w = s?.waybill
-        const courier = s?.courier_partner || 'Delhivery'
-        const isManual = courier === 'DTDC' || courier === 'Manual' || !w || w === 'UNSERVICEABLE' || w.startsWith('MANUAL-')
-
-        if (isManual) {
-          manualOrders.push(o)
-        } else if (w) {
-          delhiveryWaybills.push(w)
-        }
-      }
-
-      let summaryMsgs: string[] = []
-
-      // 1. Download official Delhivery PDF labels if any Delhivery orders matched
-      if (delhiveryWaybills.length > 0) {
-        triggerLabelDownload(delhiveryWaybills)
-        summaryMsgs.push(`${delhiveryWaybills.length} Delhivery PDF labels`)
-      }
-
-      // 2. Download clean DTDC/Manual address slips if any manual/DTDC orders matched
-      if (manualOrders.length > 0) {
-        const doc = generateAlternativeCourierPDF(manualOrders)
-        doc.save(getFormattedFilename(`dtdc-range-labels`, 'pdf'))
-        summaryMsgs.push(`${manualOrders.length} DTDC/Manual address slips`)
-      }
-
-      toast.success(`Range processing complete: ${summaryMsgs.join(' & ')}`, { id: toastId })
+      const doc = generateAlternativeCourierPDF(matches)
+      doc.save(getFormattedFilename(`courier-export-${rangeModalTab}`, 'pdf'))
+      toast.success(`Downloaded shipping sheet for ${matches.length} orders!`, { id: toastId })
     } catch (err) {
       console.error(err)
-      toast.error('Failed to generate range labels', { id: toastId })
+      toast.error('Failed to generate shipping sheet', { id: toastId })
     }
   }
 
