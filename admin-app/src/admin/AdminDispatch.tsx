@@ -1165,7 +1165,10 @@ export default function AdminDispatch() {
         <div className="fixed inset-0 bg-[#4A3525]/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden border border-[#E5C492] animate-in zoom-in-95 duration-200">
             <div className="p-5 bg-[#FAF9F6] border-b border-[#E5C492] flex items-center justify-between">
-              <h3 className="font-serif text-[#4A3525] text-lg font-bold">Manual Dispatch</h3>
+              <div>
+                <span className="text-[9px] font-bold text-[#B37943] uppercase tracking-widest block font-sans">Courier Partner: DTDC Express</span>
+                <h3 className="font-serif text-[#4A3525] text-lg font-bold">DTDC Dispatch</h3>
+              </div>
               <button 
                 onClick={() => setShowManualDispatchModal(false)} 
                 className="p-1.5 hover:bg-white rounded-xl transition-colors cursor-pointer text-[#4A3525]"
@@ -1176,17 +1179,17 @@ export default function AdminDispatch() {
             
             <div className="p-5 space-y-4">
               <p className="text-xs text-[#8B7355] leading-relaxed">
-                Enter the tracking number for order <strong className="text-[#4A3525]">{manualDispatchOrderNumber}</strong>. Leave blank to generate a default manual dispatch code.
+                Enter DTDC tracking number for order <strong className="text-[#4A3525]">{manualDispatchOrderNumber}</strong>. Leave blank to generate a default manual dispatch code.
               </p>
               
               <div className="flex flex-col gap-1.5">
-                <span className="text-[10px] font-bold text-[#B37943] uppercase tracking-widest font-sans">Tracking Number:</span>
+                <span className="text-[10px] font-bold text-[#B37943] uppercase tracking-widest font-sans">DTDC Tracking Number / AWB:</span>
                 <input
                   type="text"
-                  placeholder="e.g. DTDC12345678"
+                  placeholder="e.g. D8472910"
                   value={manualDispatchTracking}
                   onChange={e => setManualDispatchTracking(e.target.value)}
-                  className="w-full h-10 px-3 bg-[#FAF9F6] border border-[#E5C492] rounded-xl text-xs outline-none text-[#4A3525] font-semibold"
+                  className="w-full h-10 px-3 bg-[#FAF9F6] border border-[#E5C492] rounded-xl text-xs outline-none text-[#4A3525] font-semibold font-mono"
                 />
               </div>
 

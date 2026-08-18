@@ -152,7 +152,7 @@ export const dispatchRouter = createRouter({
             products_desc: sanitizeForDelhivery(pkgDetails.description),
             cod_amount: 0,
             total_amount: order.total,
-            weight: (pkgDetails.weight / 1000).toFixed(2),
+            weight: pkgDetails.weight,
             fragile_shipment: pkgDetails.fragile ? 'true' : 'false',
             seller_inv: order.invoice_number || order.order_number,
             seller_name: SELLER_NAME,
@@ -345,17 +345,23 @@ export const dispatchRouter = createRouter({
           [input.orderId]
         )
 
-        const waybill = input.waybill?.trim() || `MANUAL-${order.order_number}`
+        const rawWaybill = input.waybill?.trim()
+        const isManualDefault = !rawWaybill || rawWaybill.startsWith('MANUAL-')
+        const waybill = isManualDefault ? (rawWaybill || `MANUAL-${order.order_number}`) : rawWaybill
 
-        // 2. Insert manual courier shipment record (using correct courier_partner column)
+        // DTDC tracking integration: if tracking number provided, set courier to DTDC with official tracking URL
+        const courierPartner = isManualDefault ? (input.courierPartner || 'Manual') : 'DTDC'
+        const trackingUrl = isManualDefault ? (input.trackingUrl || null) : 'https://www.dtdc.com/track-your-shipment/'
+
+        // 2. Insert DTDC/Manual courier shipment record
         await db.query(
           'INSERT INTO shipments (order_id, waybill, tracking_status, tracking_url, courier_partner, shipped_at) VALUES ($1, $2, $3, $4, $5, $6)',
           [
             input.orderId,
             waybill,
             'Shipped',
-            input.trackingUrl || null,
-            input.courierPartner || 'Manual',
+            trackingUrl,
+            courierPartner,
             new Date().toISOString()
           ]
         )

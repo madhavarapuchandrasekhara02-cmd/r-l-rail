@@ -31,7 +31,7 @@ export default function TrackOrder() {
   const waybill = order?.shipments?.[0]?.waybill || ''
   const isDelivered = order?.status === 'Delivered'
   const isUnserviceable = waybill === 'UNSERVICEABLE' || order?.shipments?.[0]?.courier_partner?.toUpperCase() === 'UNSERVICEABLE'
-  const isManual = (waybill.startsWith('MANUAL-') || order?.shipments?.[0]?.courier_partner === 'Manual') && !isUnserviceable
+  const isManual = (waybill.startsWith('MANUAL-') || order?.shipments?.[0]?.courier_partner === 'Manual' || order?.shipments?.[0]?.courier_partner === 'DTDC') && !isUnserviceable
 
   const { data: trackingData, isLoading: trackingLoading } = trpc.shipping.trackShipment.useQuery(
     { waybill },
@@ -335,30 +335,61 @@ export default function TrackOrder() {
                   </div>
                 </div>
 
-                {/* Alternative Courier Message */}
+                {/* Alternative / DTDC Courier Message */}
                 {waybill && isManual && (
                   <motion.div 
                     initial={{ opacity: 0, scale: 0.95 }} 
                     animate={{ opacity: 1, scale: 1 }} 
-                    className="bg-[#FAF9F6] rounded-[32px] border border-[#E5C492]/40 shadow-xl p-8 md:p-10 space-y-4"
+                    className="bg-white/80 backdrop-blur-md rounded-[32px] border border-[#E5C492]/20 shadow-2xl p-8 md:p-10 space-y-6"
                   >
-                    <div className="flex items-start gap-4">
-                      <div className="w-12 h-12 rounded-2xl bg-[#B37943]/10 flex items-center justify-center text-[#B37943] shrink-0">
-                        <Truck className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <h3 className="text-lg text-[#4A3525] font-serif font-bold">Alternative Courier Dispatch</h3>
-                        <p className="text-xs text-[#8B7355] leading-relaxed mt-2 font-medium">
-                          As Delhivery does not deliver to your current address, we are using another courier partner, so the order will arrive within 5 to 6 days.
-                        </p>
-                        {waybill && !waybill.startsWith('MANUAL-') && (
-                          <div className="mt-3 flex items-center gap-2">
-                            <span className="text-[10px] text-[#B37943] font-bold uppercase tracking-wider">Tracking Reference:</span>
-                            <span className="text-[11px] font-mono font-bold text-[#4A3525] bg-[#FAF3E8] px-2 py-1 rounded select-all">{waybill}</span>
+                    {!waybill.startsWith('MANUAL-') ? (
+                      /* Enhanced DTDC Tracking Display when Tracking ID is Provided */
+                      <div className="space-y-6">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
+                          <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 rounded-2xl bg-[#B37943]/10 flex items-center justify-center text-[#B37943]">
+                              <Truck className="w-6 h-6" />
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-[9px] font-bold text-[#B37943] uppercase tracking-widest bg-[#B37943]/10 px-2 py-0.5 rounded-full font-sans">
+                                  {order?.shipments?.[0]?.courier_partner || 'DTDC Express'}
+                                </span>
+                              </div>
+                              <h3 className="text-xl text-[#4A3525] font-serif font-bold mt-1">DTDC Courier Journey</h3>
+                              <p className="text-[10px] text-[#8B7355] font-bold uppercase tracking-wider mt-0.5 flex items-center gap-2">
+                                Tracking AWB: <span className="text-[#4A3525] bg-[#FAF3E8] px-2 py-0.5 rounded font-mono select-all cursor-pointer" onClick={() => navigator.clipboard.writeText(waybill)} title="Click to copy">{waybill}</span>
+                              </p>
+                            </div>
                           </div>
-                        )}
+                          <a
+                            href={shipment?.tracking_url || "https://www.dtdc.com/track-your-shipment/"}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="h-10 px-6 bg-[#B37943] hover:bg-[#96612F] text-white rounded-full text-[10px] font-sans font-bold uppercase tracking-widest transition-all flex items-center justify-center cursor-pointer shadow-sm shrink-0 gap-1.5"
+                          >
+                            Track Package on DTDC Portal <ChevronRight className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
+
+                        <p className="text-[11px] text-[#8B7355] italic bg-[#FAF9F6] p-4 rounded-2xl border border-[#E5C492]/30 leading-relaxed">
+                          Your order has been dispatched via <strong className="text-[#4A3525] font-sans">DTDC Express</strong>. Expected delivery is within 4 to 6 business days. Click the button above to view live scan updates directly on DTDC&apos;s official portal using your Tracking ID (<strong className="select-all text-[#4A3525] cursor-pointer" onClick={() => navigator.clipboard.writeText(waybill)}>{waybill}</strong>).
+                        </p>
                       </div>
-                    </div>
+                    ) : (
+                      /* Standard Fallback when Tracking ID is left blank */
+                      <div className="flex items-start gap-4">
+                        <div className="w-12 h-12 rounded-2xl bg-[#B37943]/10 flex items-center justify-center text-[#B37943] shrink-0">
+                          <Truck className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <h3 className="text-lg text-[#4A3525] font-serif font-bold">Alternative Courier Dispatch</h3>
+                          <p className="text-xs text-[#8B7355] leading-relaxed mt-2 font-medium">
+                            As Delhivery does not deliver to your current address, we are using another courier partner (DTDC), so the order will arrive within 5 to 6 days.
+                          </p>
+                        </div>
+                      </div>
+                    )}
                   </motion.div>
                 )}
 
