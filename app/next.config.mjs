@@ -52,7 +52,7 @@ const nextConfig = {
           { key: "Cross-Origin-Resource-Policy", value: "same-site" },
           {
             key: "Content-Security-Policy",
-            value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://res.cloudinary.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com; frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com;",
+            value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://checkout.razorpay.com https://cdn.razorpay.com https://www.googletagmanager.com https://www.google-analytics.com https://www.youtube.com https://s.ytimg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://res.cloudinary.com https://cdn.razorpay.com https://www.googletagmanager.com https://img.youtube.com https://*.ytimg.com https://www.transparenttextures.com; font-src 'self' data: https://fonts.gstatic.com https://frontend-cdn.perplexity.ai; connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com https://staging-express.delhivery.com https://track.delhivery.com https://www.google-analytics.com https://www.googletagmanager.com https://api.postalpincode.in https://cloudflareinsights.com https://static.cloudflareinsights.com; frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com https://www.youtube.com;",
           },
         ],
       },

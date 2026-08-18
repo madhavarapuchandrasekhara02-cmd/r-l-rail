@@ -55,8 +55,8 @@ export function middleware(request: NextRequest) {
     // Default: block everything not explicitly allowed
     "default-src 'self'",
 
-    // Scripts: self + Razorpay checkout SDK + Google Analytics/Tag Manager + YouTube API
-    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://checkout.razorpay.com https://cdn.razorpay.com https://www.googletagmanager.com https://www.google-analytics.com https://www.youtube.com https://s.ytimg.com",
+    // Scripts: self + Razorpay checkout SDK + Google Analytics/Tag Manager + YouTube API + Cloudflare Insights
+    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://checkout.razorpay.com https://cdn.razorpay.com https://www.googletagmanager.com https://www.google-analytics.com https://www.youtube.com https://s.ytimg.com https://static.cloudflareinsights.com",
 
     // Styles: self + inline (required by Next.js) + Google Fonts CSS
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
@@ -67,8 +67,8 @@ export function middleware(request: NextRequest) {
     // Fonts: self + data URIs + Google Fonts static files + Perplexity font
     "font-src 'self' data: https://fonts.gstatic.com https://frontend-cdn.perplexity.ai",
 
-    // XHR/Fetch: self + Razorpay API + Delhivery API + Google Analytics + Postal Pincode API
-    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com https://staging-express.delhivery.com https://track.delhivery.com https://www.google-analytics.com https://www.googletagmanager.com https://api.postalpincode.in",
+    // XHR/Fetch: self + Razorpay API + Delhivery API + Google Analytics + Postal Pincode API + Cloudflare Insights
+    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com https://staging-express.delhivery.com https://track.delhivery.com https://www.google-analytics.com https://www.googletagmanager.com https://api.postalpincode.in https://cloudflareinsights.com https://static.cloudflareinsights.com",
 
     // Frames: Razorpay checkout modal + YouTube embedded videos
     "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://www.youtube.com",
