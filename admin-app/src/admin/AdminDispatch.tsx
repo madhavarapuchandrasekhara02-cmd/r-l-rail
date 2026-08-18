@@ -556,9 +556,9 @@ export default function AdminDispatch() {
         </div>
       </header>
 
-      {/* Tabs & Alternative Courier Dropdown Row */}
+      {/* Responsive Tabs & Alternative Courier Dropdown Row */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-2">
-        <div className="flex overflow-x-auto hide-scrollbar gap-2 pb-2 flex-1 w-full">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 w-full flex-1">
           {[
             { id: 'action', label: 'Action Required', count: actionOrders.length, desc: 'Paid' },
             { id: 'awaiting', label: 'Awaiting Courier', count: awaitingOrders.length, desc: 'Packed' },
@@ -569,17 +569,17 @@ export default function AdminDispatch() {
             <button
               key={tab.id}
               onClick={() => { setActiveTab(tab.id as any); setSelectedOrderIds([]) }}
-              className={`flex flex-col min-w-[130px] p-3 rounded-2xl border transition-all text-left ${
+              className={`flex flex-col p-2.5 sm:p-3 rounded-2xl border transition-all text-left cursor-pointer ${
                 activeTab === tab.id 
                   ? 'bg-[#4A3525] border-[#4A3525] text-white shadow-md' 
                   : 'bg-white border-[#E5C492]/80 text-[#4A3525] hover:bg-[#FAF9F6]'
               }`}
             >
-              <div className="flex items-center justify-between w-full">
-                <span className={`text-[10px] font-bold uppercase tracking-widest font-sans ${activeTab === tab.id ? 'text-[#E5C492]' : 'text-[#B37943]'}`}>{tab.label}</span>
-                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${activeTab === tab.id ? 'bg-white/10 text-white' : 'bg-[#FAF3E8] text-[#B37943]'}`}>{tab.count}</span>
+              <div className="flex items-center justify-between w-full gap-1">
+                <span className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wider font-sans truncate ${activeTab === tab.id ? 'text-[#E5C492]' : 'text-[#B37943]'}`}>{tab.label}</span>
+                <span className={`text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 rounded-full shrink-0 ${activeTab === tab.id ? 'bg-white/10 text-white' : 'bg-[#FAF3E8] text-[#B37943]'}`}>{tab.count}</span>
               </div>
-              <span className={`text-[10px] mt-2 opacity-80 ${activeTab === tab.id ? 'text-gray-300' : 'text-[#7B6856]'}`}>{tab.desc}</span>
+              <span className={`text-[9px] sm:text-[10px] mt-1.5 opacity-80 ${activeTab === tab.id ? 'text-gray-300' : 'text-[#7B6856]'}`}>{tab.desc}</span>
             </button>
           ))}
         </div>
@@ -757,61 +757,133 @@ export default function AdminDispatch() {
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-[#E5C492] shadow-sm flex flex-col min-h-[400px]">
-          <div className="md:hidden divide-y divide-[#FAF3E8] overflow-y-auto max-h-[60vh] custom-scrollbar">
-            {currentList.map(o => (
-              <div 
-                key={o.id} 
-                onClick={() => toggleOrder(o.id)}
-                className={`p-3 sm:p-4 flex items-start gap-3 hover:bg-[#FAF9F6]/20 transition-colors cursor-pointer border ${o.shipments?.[0]?.waybill === 'UNSERVICEABLE' ? 'border-rose-400 bg-rose-50/20' : 'border-transparent'} ${selectedOrderIds.includes(o.id) ? 'bg-[#FAF3E8]/35' : ''}`}
-              >
-                <input 
-                  type="checkbox" 
-                  checked={selectedOrderIds.includes(o.id)} 
-                  onChange={(e) => {
-                    e.stopPropagation();
-                    toggleOrder(o.id);
-                  }} 
-                  className="mt-1 rounded border-[#E5C492] text-[#4A3525] focus:ring-[#4A3525] cursor-pointer shrink-0 w-5 h-5 md:w-4 md:h-4" 
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[#4A3525] truncate">{o.order_number}</span>
-                    <span className={`text-[9px] font-bold font-sans uppercase tracking-widest px-2 py-0.5 rounded-full border shrink-0 ${
-                      o.status === 'Returned' ? 'bg-purple-50 text-purple-700 border-purple-100' :
-                      o.status === 'RTO' ? 'bg-rose-50 text-rose-700 border-rose-100' :
-                      'text-[#B37943] border-transparent'
-                    }`}>{o.status}</span>
-                  </div>
-                  <div className="text-[10px] text-[#4A3525] font-semibold mt-1 truncate">{o.customer_name}</div>
-                  <div className="text-[10px] text-[#7B6856] mt-0.5 break-words whitespace-normal leading-relaxed">{o.address}, {o.city} - {o.pincode}</div>
-                  {o.shipments?.[0]?.waybill && (
-                    <div className="flex items-center justify-between mt-2 flex-wrap gap-2">
-                      <div className={`text-[9px] font-mono font-bold px-2 py-1 rounded-lg border ${o.shipments[0].waybill === 'UNSERVICEABLE' ? 'bg-rose-100 border-rose-200 text-rose-700' : 'bg-[#FAF9F6] border-[#E5C492] text-[#B37943]'}`}>
-                        {o.shipments[0].waybill === 'UNSERVICEABLE' ? '⚠️ UNSERVICEABLE' : `AWB: ${o.shipments[0].waybill}`}
-                      </div>
-                      {o.shipments[0].waybill === 'UNSERVICEABLE' && (
+          <div className="md:hidden divide-y divide-[#FAF3E8] overflow-y-auto max-h-[65vh] custom-scrollbar">
+            {currentList.length === 0 && (
+              <div className="py-12 text-center text-xs font-semibold text-[#B37943] font-sans uppercase tracking-widest">
+                No orders found
+              </div>
+            )}
+            {currentList.map(o => {
+              const s = o.shipments?.[0]
+              const waybill = s?.waybill
+              const courier = s?.courier_partner || 'Delhivery'
+              const isManualShipment = courier === 'DTDC' || courier === 'Manual' || waybill?.startsWith('MANUAL-') || waybill === 'UNSERVICEABLE'
+
+              return (
+                <div 
+                  key={o.id} 
+                  onClick={() => toggleOrder(o.id)}
+                  className={`p-3.5 sm:p-4 flex items-start gap-3 transition-colors cursor-pointer border-b border-[#FAF3E8] ${
+                    isManualShipment 
+                      ? 'bg-rose-50/40 border-l-4 border-l-rose-400 font-medium' 
+                      : 'hover:bg-[#FAF9F6]/30'
+                  } ${selectedOrderIds.includes(o.id) ? 'bg-[#FAF3E8]/50' : ''}`}
+                >
+                  <input 
+                    type="checkbox" 
+                    checked={selectedOrderIds.includes(o.id)} 
+                    onChange={(e) => {
+                      e.stopPropagation();
+                      toggleOrder(o.id);
+                    }} 
+                    className="mt-1 rounded border-[#E5C492] text-[#4A3525] focus:ring-[#4A3525] cursor-pointer shrink-0 w-5 h-5" 
+                  />
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#4A3525] truncate">{o.order_number}</span>
+                      <span className={`text-[9px] font-bold font-sans uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0 ${
+                        o.status === 'Packed' ? 'bg-orange-50 text-orange-700 border-orange-100' :
+                        o.status === 'Shipped' ? 'bg-blue-50 text-blue-700 border-blue-100' :
+                        o.status === 'Paid' ? 'bg-green-50 text-green-700 border-green-100' :
+                        o.status === 'Returned' ? 'bg-purple-50 text-purple-700 border-purple-200' :
+                        o.status === 'RTO' ? 'bg-rose-50 text-rose-700 border-rose-200' :
+                        'bg-gray-50 text-gray-700 border-gray-100'
+                      }`}>{o.status}</span>
+                    </div>
+
+                    <div className="text-[11px] text-[#4A3525] font-semibold">{o.customer_name} <span className="text-[9px] text-[#B37943] font-normal">({o.customer_phone})</span></div>
+                    <div className="text-[10px] text-[#7B6856] leading-relaxed break-words">{o.address}, {o.city}, {o.state} - <strong>{o.pincode}</strong></div>
+                    
+                    {/* Waybill & Actions Row */}
+                    <div className="pt-1.5 flex items-center justify-between flex-wrap gap-2">
+                      {waybill === 'UNSERVICEABLE' ? (
+                        <div className="flex items-center gap-1.5 flex-wrap w-full justify-between">
+                          <span className="text-[9px] font-sans font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-rose-100 border border-rose-200 text-rose-800">⚠️ Unserviceable</span>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); handleAssignToManual(o.id, o.order_number) }}
+                            className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1"
+                          >
+                            Dispatch (Manual)
+                          </button>
+                        </div>
+                      ) : isManualShipment ? (
+                        <div className="flex items-center justify-between w-full flex-wrap gap-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[8px] font-sans font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-rose-100 text-rose-900 border border-rose-300 font-semibold">
+                              {courier === 'Manual' ? 'DTDC Express' : courier}
+                            </span>
+                            <span className="font-mono text-[9px] text-rose-900 font-bold">
+                              {waybill.startsWith('MANUAL-') ? `Code: ${waybill}` : `AWB: ${waybill}`}
+                            </span>
+                          </div>
+                          {activeTab === 'intransit' && (
+                            <button
+                              onClick={async (e) => {
+                                e.stopPropagation()
+                                const res = await markOrderDeliveredMutation.mutateAsync({ orderId: o.id })
+                                if (res.success) {
+                                  toast.success(`Order ${o.order_number} marked as Delivered!`)
+                                  loadData()
+                                }
+                              }}
+                              className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[8px] font-sans font-bold uppercase tracking-wider cursor-pointer shadow-sm"
+                            >
+                              Mark Delivered
+                            </button>
+                          )}
+                        </div>
+                      ) : waybill ? (
+                        <div className="flex items-center justify-between w-full flex-wrap gap-1.5">
+                          <span className="font-mono text-[9px] text-[#B37943] font-bold">AWB: {waybill}</span>
+                          <div className="flex items-center gap-2">
+                            {activeTab === 'intransit' && (
+                              <button
+                                onClick={async (e) => {
+                                  e.stopPropagation()
+                                  const res = await markOrderDeliveredMutation.mutateAsync({ orderId: o.id })
+                                  if (res.success) {
+                                    toast.success(`Order ${o.order_number} marked as Delivered!`)
+                                    loadData()
+                                  }
+                                }}
+                                className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[8px] font-sans font-bold uppercase tracking-wider cursor-pointer shadow-sm"
+                              >
+                                Mark Delivered
+                              </button>
+                            )}
+                            <button 
+                              onClick={(e) => { e.stopPropagation(); triggerLabelDownload([waybill]) }} 
+                              className="text-[9px] text-[#4A3525] hover:text-[#B37943] uppercase tracking-widest font-bold underline cursor-pointer"
+                            >
+                              Download
+                            </button>
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {(o.status === 'Returned' || o.status === 'RTO') && (
                         <button
-                          onClick={(e) => { e.stopPropagation(); handleAssignToManual(o.id, o.order_number) }}
-                          className="px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1 shrink-0 ml-auto"
+                          onClick={(e) => { e.stopPropagation(); handleDeleteOrder(o.id, o.order_number) }}
+                          className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer ml-auto"
                         >
-                          Dispatch (Manual)
+                          Delete Order
                         </button>
                       )}
                     </div>
-                  )}
-                  {(o.status === 'Returned' || o.status === 'RTO') && (
-                    <div className="flex items-center justify-end mt-2">
-                      <button
-                        onClick={(e) => { e.stopPropagation(); handleDeleteOrder(o.id, o.order_number) }}
-                        className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer"
-                      >
-                        Delete Order
-                      </button>
-                    </div>
-                  )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
           <div className="hidden md:block overflow-auto max-h-[60vh] custom-scrollbar">
             <table className="w-full text-left border-collapse relative">
