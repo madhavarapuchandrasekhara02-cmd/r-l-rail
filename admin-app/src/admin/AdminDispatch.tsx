@@ -393,10 +393,8 @@ export default function AdminDispatch() {
     toast.success(`Downloaded layout sheet for ${unserviceable.length} unserviceable orders!`)
   }
 
-  const handleDownloadRangePDF = () => {
+  const handleDownloadRangePDF = async () => {
     let matches: any[] = []
-
-    const packableOrders = [...actionOrders, ...awaitingOrders]
 
     if (rangeModalTab === 'date') {
       if (!rangeModalFromDate || !rangeModalToDate) {
@@ -409,13 +407,13 @@ export default function AdminDispatch() {
       const end = new Date(rangeModalToDate)
       end.setHours(23, 59, 59, 999)
 
-      matches = packableOrders.filter(o => {
+      matches = allOrdersList.filter(o => {
         const oDate = new Date(o.created_at)
         return oDate >= start && oDate <= end
       })
 
       if (matches.length === 0) {
-        toast.error("No pending packed/paid orders found within selected date span.")
+        toast.error("No orders found within selected date span.")
         return
       }
     } else {
@@ -432,27 +430,58 @@ export default function AdminDispatch() {
         return
       }
 
-      matches = packableOrders.filter(o => {
+      matches = allOrdersList.filter(o => {
         const oNum = parseInt(o.order_number?.replace(/[^0-9]/g, '') || '0', 10)
         return oNum >= start && oNum <= end
       })
 
       if (matches.length === 0) {
-        toast.error(`No pending packed/paid orders found in range ${start} to ${end}.`)
+        toast.error(`No orders found in range ${start} to ${end}.`)
         return
       }
     }
 
-    const toastId = toast.loading('Generating alternative shipping sheet...')
+    const toastId = toast.loading(`Processing range labels for ${matches.length} orders...`)
+    setShowPrintRangeModal(false)
+
     try {
-      const doc = generateAlternativeCourierPDF(matches)
-      doc.save(getFormattedFilename(`courier-export-${rangeModalTab}`, 'pdf'))
-      toast.success('Alternative shipping sheet downloaded!', { id: toastId })
+      // Partition matches into Delhivery orders vs Manual/DTDC/Alternative orders
+      const delhiveryWaybills: string[] = []
+      const manualOrders: any[] = []
+
+      for (const o of matches) {
+        const s = o.shipments?.[0]
+        const w = s?.waybill
+        const courier = s?.courier_partner || 'Delhivery'
+        const isManual = courier === 'DTDC' || courier === 'Manual' || !w || w === 'UNSERVICEABLE' || w.startsWith('MANUAL-')
+
+        if (isManual) {
+          manualOrders.push(o)
+        } else if (w) {
+          delhiveryWaybills.push(w)
+        }
+      }
+
+      let summaryMsgs: string[] = []
+
+      // 1. Download official Delhivery PDF labels if any Delhivery orders matched
+      if (delhiveryWaybills.length > 0) {
+        triggerLabelDownload(delhiveryWaybills)
+        summaryMsgs.push(`${delhiveryWaybills.length} Delhivery PDF labels`)
+      }
+
+      // 2. Download clean DTDC/Manual address slips if any manual/DTDC orders matched
+      if (manualOrders.length > 0) {
+        const doc = generateAlternativeCourierPDF(manualOrders)
+        doc.save(getFormattedFilename(`dtdc-range-labels`, 'pdf'))
+        summaryMsgs.push(`${manualOrders.length} DTDC/Manual address slips`)
+      }
+
+      toast.success(`Range processing complete: ${summaryMsgs.join(' & ')}`, { id: toastId })
     } catch (err) {
       console.error(err)
-      toast.error('Failed to generate shipping sheet', { id: toastId })
+      toast.error('Failed to generate range labels', { id: toastId })
     }
-    setShowPrintRangeModal(false)
   }
 
   // Handle Label Generation (Phase 1)
