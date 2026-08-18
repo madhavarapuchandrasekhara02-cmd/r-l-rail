@@ -366,10 +366,10 @@ export const dispatchRouter = createRouter({
           ]
         )
 
-        // 3. Update order status to Packed (Ready for dispatch status updates)
+        // 3. Update order status directly to Shipped (In Transit)
         await db.query(
           'UPDATE orders SET status = $1, updated_at = $2 WHERE id = $3',
-          ['Packed', new Date().toISOString(), input.orderId]
+          ['Shipped', new Date().toISOString(), input.orderId]
         )
 
         return { success: true, waybill }

@@ -831,105 +831,96 @@ export default function AdminDispatch() {
                     <td colSpan={6} className="py-12 text-center text-xs font-semibold text-[#B37943] font-sans uppercase tracking-widest">No orders found</td>
                   </tr>
                 )}
-                {currentList.map(o => (
-                  <tr key={o.id} className={`border-b border-[#FAF3E8] hover:bg-[#FAF9F6]/30 text-xs text-[#4A3525] transition-colors ${o.shipments?.[0]?.waybill === 'UNSERVICEABLE' ? 'bg-rose-50/20' : ''}`}>
-                    <td className="py-4 px-5 text-center">
-                      <input type="checkbox" checked={selectedOrderIds.includes(o.id)} onChange={() => toggleOrder(o.id)} className="rounded border-[#E5C492] text-[#4A3525] focus:ring-[#4A3525] cursor-pointer" />
-                    </td>
-                    <td className="py-4 px-4 font-bold">{o.order_number}</td>
-                    <td className="py-4 px-4">
-                      <div className="font-semibold">{o.customer_name}</div>
-                      <div className="text-[10px] text-[#B37943]">{o.customer_phone}</div>
-                    </td>
-                    <td className="py-4 px-4">
-                      <div className="truncate max-w-[220px] font-medium">{o.address}</div>
-                      <div className="text-[10px] text-[#B37943]">{o.city}, {o.state} - <strong>{o.pincode}</strong></div>
-                    </td>
-                    <td className="py-4 px-4 text-center">
-                      <span className={`px-2 py-1 rounded-full font-bold text-[9px] tracking-wider uppercase border ${
-                        o.status === 'Packed' ? 'bg-orange-50 text-orange-700 border-orange-100' :
-                        o.status === 'Shipped' ? 'bg-blue-50 text-blue-700 border-blue-100' :
-                        o.status === 'Paid' ? 'bg-green-50 text-green-700 border-green-100' :
-                        o.status === 'Returned' ? 'bg-purple-50 text-purple-700 border-purple-200' :
-                        o.status === 'RTO' ? 'bg-rose-50 text-rose-700 border-rose-200' :
-                        'bg-gray-50 text-gray-700 border-gray-100'
-                      }`}>
-                        {o.status}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4 text-right">
-                      {(() => {
-                        const s = o.shipments?.[0]
-                        const waybill = s?.waybill
-                        const courier = s?.courier_partner || 'Delhivery'
-                        const isManualShipment = courier === 'DTDC' || courier === 'Manual' || waybill?.startsWith('MANUAL-')
+                {currentList.map(o => {
+                  const s = o.shipments?.[0]
+                  const waybill = s?.waybill
+                  const courier = s?.courier_partner || 'Delhivery'
+                  const isManualShipment = courier === 'DTDC' || courier === 'Manual' || waybill?.startsWith('MANUAL-') || waybill === 'UNSERVICEABLE'
 
-                        if (!waybill) {
-                          return (
-                            <div className="flex flex-col items-end gap-1">
-                              <span className="text-[9px] text-gray-400 font-sans uppercase tracking-widest">None</span>
-                              {(o.status === 'Returned' || o.status === 'RTO') && (
+                  return (
+                    <tr key={o.id} className={`border-b border-[#FAF3E8] hover:bg-[#FAF9F6]/30 text-xs text-[#4A3525] transition-colors ${isManualShipment ? 'bg-rose-50/40 font-medium border-l-4 border-l-rose-400' : ''}`}>
+                      <td className="py-4 px-5 text-center">
+                        <input type="checkbox" checked={selectedOrderIds.includes(o.id)} onChange={() => toggleOrder(o.id)} className="rounded border-[#E5C492] text-[#4A3525] focus:ring-[#4A3525] cursor-pointer" />
+                      </td>
+                      <td className="py-4 px-4 font-bold">{o.order_number}</td>
+                      <td className="py-4 px-4">
+                        <div className="font-semibold">{o.customer_name}</div>
+                        <div className="text-[10px] text-[#B37943]">{o.customer_phone}</div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="truncate max-w-[220px] font-medium">{o.address}</div>
+                        <div className="text-[10px] text-[#B37943]">{o.city}, {o.state} - <strong>{o.pincode}</strong></div>
+                      </td>
+                      <td className="py-4 px-4 text-center">
+                        <span className={`px-2 py-1 rounded-full font-bold text-[9px] tracking-wider uppercase border ${
+                          o.status === 'Packed' ? 'bg-orange-50 text-orange-700 border-orange-100' :
+                          o.status === 'Shipped' ? 'bg-blue-50 text-blue-700 border-blue-100' :
+                          o.status === 'Paid' ? 'bg-green-50 text-green-700 border-green-100' :
+                          o.status === 'Returned' ? 'bg-purple-50 text-purple-700 border-purple-200' :
+                          o.status === 'RTO' ? 'bg-rose-50 text-rose-700 border-rose-200' :
+                          'bg-gray-50 text-gray-700 border-gray-100'
+                        }`}>
+                          {o.status}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4 text-right">
+                        {(() => {
+                          if (!waybill) {
+                            return (
+                              <div className="flex flex-col items-end gap-1">
+                                <span className="text-[9px] text-gray-400 font-sans uppercase tracking-widest">None</span>
+                                {(o.status === 'Returned' || o.status === 'RTO') && (
+                                  <button
+                                    onClick={() => handleDeleteOrder(o.id, o.order_number)}
+                                    className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1 shrink-0 shadow-sm"
+                                  >
+                                    Delete Order
+                                  </button>
+                                )}
+                              </div>
+                            )
+                          }
+
+                          if (waybill === 'UNSERVICEABLE') {
+                            return (
+                              <div className="flex items-center gap-1.5 justify-end">
+                                <span className="text-[9px] font-sans font-bold uppercase tracking-wider px-2 py-1 rounded border bg-rose-100 border-rose-200 text-rose-800">⚠️ Unserviceable</span>
                                 <button
-                                  onClick={() => handleDeleteOrder(o.id, o.order_number)}
-                                  className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1 shrink-0 shadow-sm"
+                                  onClick={() => handleAssignToManual(o.id, o.order_number)}
+                                  className="px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1"
                                 >
-                                  Delete Order
+                                  Dispatch (Manual)
                                 </button>
-                              )}
-                            </div>
-                          )
-                        }
+                              </div>
+                            )
+                          }
 
-                        if (waybill === 'UNSERVICEABLE') {
-                          return (
-                            <div className="flex items-center gap-1.5 justify-end">
-                              <span className="text-[9px] font-sans font-bold uppercase tracking-wider px-2 py-1 rounded border bg-rose-50 border-rose-100 text-rose-700">⚠️ Unserviceable</span>
-                              <button
-                                onClick={() => handleAssignToManual(o.id, o.order_number)}
-                                className="px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1"
-                              >
-                                Dispatch (Manual)
-                              </button>
-                            </div>
-                          )
-                        }
-
-                        if (isManualShipment) {
-                          return (
-                            <div className="flex flex-col items-end gap-1">
-                              <span className="text-[8px] font-sans font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                                {courier === 'Manual' ? 'DTDC Express' : courier}
-                              </span>
-                              <span className="font-mono text-[9px] text-[#4A3525] font-bold">
-                                {waybill.startsWith('MANUAL-') ? `Code: ${waybill}` : `AWB: ${waybill}`}
-                              </span>
-                              <button 
-                                onClick={() => {
-                                  const doc = generateAlternativeCourierPDF([o])
-                                  doc.save(getFormattedFilename(`dtdc-${o.order_number}`, 'pdf'))
-                                  toast.success('Downloaded DTDC address slip!')
-                                }} 
-                                className="text-[9px] text-[#B37943] hover:text-[#4A3525] uppercase tracking-widest font-bold underline cursor-pointer"
-                              >
-                                ALT SHEET
-                              </button>
-                              {activeTab === 'intransit' && (
-                                <button
-                                  onClick={async () => {
-                                    const res = await markOrderDeliveredMutation.mutateAsync({ orderId: o.id })
-                                    if (res.success) {
-                                      toast.success(`Order ${o.order_number} marked as Delivered!`)
-                                      loadData()
-                                    }
-                                  }}
-                                  className="mt-1 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[8px] font-sans font-bold uppercase tracking-wider cursor-pointer"
-                                >
-                                  Mark Delivered
-                                </button>
-                              )}
-                            </div>
-                          )
-                        }
+                          if (isManualShipment) {
+                            return (
+                              <div className="flex flex-col items-end gap-1">
+                                <span className="text-[8px] font-sans font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-rose-100 text-rose-900 border border-rose-300 font-semibold">
+                                  {courier === 'Manual' ? 'DTDC Express' : courier}
+                                </span>
+                                <span className="font-mono text-[9px] text-rose-900 font-bold">
+                                  {waybill.startsWith('MANUAL-') ? `Code: ${waybill}` : `AWB: ${waybill}`}
+                                </span>
+                                {activeTab === 'intransit' && (
+                                  <button
+                                    onClick={async () => {
+                                      const res = await markOrderDeliveredMutation.mutateAsync({ orderId: o.id })
+                                      if (res.success) {
+                                        toast.success(`Order ${o.order_number} marked as Delivered!`)
+                                        loadData()
+                                      }
+                                    }}
+                                    className="mt-1 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[8px] font-sans font-bold uppercase tracking-wider cursor-pointer shadow-sm"
+                                  >
+                                    Mark Delivered
+                                  </button>
+                                )}
+                              </div>
+                            )
+                          }
 
                         return (
                           <div className="flex flex-col items-end gap-1">
@@ -960,9 +951,10 @@ export default function AdminDispatch() {
                           </div>
                         )
                       })()}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
