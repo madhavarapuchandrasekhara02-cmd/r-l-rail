@@ -72,13 +72,29 @@ export const orderRouter = createRouter({
             `0${phone10}`
           ]
           ordersResult = await db.query(
-            'SELECT * FROM orders WHERE order_number = $1 OR customer_phone = ANY($2) ORDER BY created_at DESC',
-            [cleanQuery, phoneFormats]
+            `SELECT * FROM orders 
+             WHERE order_number ILIKE $1 
+                OR order_number ILIKE $2 
+                OR customer_phone = ANY($3) 
+             ORDER BY created_at DESC`,
+            [cleanQuery, `%${cleanQuery}%`, phoneFormats]
           )
         } else {
+          // Normalize "RAL 54" or "RAL54" or "54" into "RAL-54"
+          let normalizedOrderNum = cleanQuery
+          if (digitsOnly.length > 0 && digitsOnly.length < 7) {
+            normalizedOrderNum = `RAL-${digitsOnly}`
+          }
+
           ordersResult = await db.query(
-            'SELECT * FROM orders WHERE order_number = $1 OR customer_phone = $2 ORDER BY created_at DESC',
-            [cleanQuery, cleanQuery]
+            `SELECT * FROM orders 
+             WHERE order_number ILIKE $1 
+                OR order_number ILIKE $2 
+                OR order_number = $3
+                OR customer_phone ILIKE $1 
+                OR customer_name ILIKE $2 
+             ORDER BY created_at DESC`,
+            [cleanQuery, `%${cleanQuery}%`, normalizedOrderNum]
           )
         }
 
@@ -319,20 +335,87 @@ export const orderRouter = createRouter({
 
   getDashboardData: adminQuery.query(async () => {
     try {
-      // Run all 5 independent dashboard queries in parallel
-      const [salesResult, pendingResult, totalResult, statusResult, recentResult] = await Promise.all([
-        db.query("SELECT SUM(total) as total_sales FROM orders WHERE status IN ('Paid', 'Shipped', 'Delivered')"),
-        db.query("SELECT COUNT(*) as pending_count FROM orders WHERE status = 'Pending'"),
-        db.query("SELECT COUNT(*) as total_count FROM orders"),
-        db.query("SELECT status, COUNT(*)::integer as count FROM orders GROUP BY status"),
-        db.query("SELECT * FROM orders ORDER BY created_at DESC LIMIT 5"),
+      // Run single-pass statistics query, carrier split query, and recent orders in parallel
+      const [statsResult, carrierResult, recentResult] = await Promise.all([
+        db.query(`
+          SELECT 
+            -- Current Month (August 2026 IST) Metrics
+            COALESCE(SUM(total) FILTER (
+              WHERE created_at >= date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')
+                AND status IN ('Paid', 'Packed', 'Shipped', 'Delivered')
+            ), 0)::integer as month_sales,
+
+            COUNT(*) FILTER (
+              WHERE created_at >= date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')
+            )::integer as month_orders,
+
+            COUNT(*) FILTER (
+              WHERE created_at >= date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')
+                AND status = 'Delivered'
+            )::integer as month_delivered_orders,
+
+            COUNT(*) FILTER (
+              WHERE created_at >= date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')
+                AND status IN ('Shipped', 'Delivered', 'Returned', 'RTO')
+            )::integer as month_dispatched_orders,
+
+            COUNT(*) FILTER (
+              WHERE created_at >= date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')
+                AND status IN ('Returned', 'RTO')
+            )::integer as month_rto_orders,
+
+            -- Pending Action Required Orders
+            COUNT(*) FILTER (
+              WHERE status IN ('Paid', 'Packed')
+            )::integer as pending_orders,
+
+            -- Lifetime Benchmarks
+            COALESCE(SUM(total) FILTER (
+              WHERE status IN ('Paid', 'Packed', 'Shipped', 'Delivered')
+            ), 0)::integer as lifetime_sales,
+
+            COUNT(*)::integer as lifetime_orders
+
+          FROM orders
+        `),
+        db.query(`
+          SELECT 
+            COUNT(CASE WHEN waybill IS NOT NULL AND waybill != '' THEN 1 END)::integer as delhivery_count,
+            COUNT(CASE WHEN waybill IS NULL OR waybill = '' THEN 1 END)::integer as manual_dtdc_count,
+            COUNT(*)::integer as total_shipments
+          FROM shipments
+        `),
+        db.query("SELECT * FROM orders ORDER BY created_at DESC LIMIT 6"),
       ])
 
+      const stats = statsResult.rows[0] || {}
+      const carrier = carrierResult.rows[0] || {}
+
+      const monthDispatched = stats.month_dispatched_orders || 0
+      const monthDelivered = stats.month_delivered_orders || 0
+      const monthRto = stats.month_rto_orders || 0
+
+      const completionRate = monthDispatched > 0 
+        ? Math.round((monthDelivered / monthDispatched) * 100) 
+        : 100
+
+      const returnRate = monthDispatched > 0 
+        ? ((monthRto / monthDispatched) * 100).toFixed(1) 
+        : '0.0'
+
       return {
-        totalSales: parseInt(salesResult.rows[0].total_sales || '0', 10),
-        pendingOrders: parseInt(pendingResult.rows[0].pending_count || '0', 10),
-        totalOrders: parseInt(totalResult.rows[0].total_count || '0', 10),
-        statusCounts: statusResult.rows || [],
+        monthSales: stats.month_sales || 0,
+        monthOrders: stats.month_orders || 0,
+        totalSales: stats.lifetime_sales || 0,
+        totalOrders: stats.lifetime_orders || 0,
+        pendingOrders: stats.pending_orders || 0,
+        completionRate,
+        returnRate,
+        carrierSplit: {
+          delhivery: carrier.delhivery_count || 0,
+          manualDtdc: carrier.manual_dtdc_count || 0,
+          total: carrier.total_shipments || 0,
+        },
         recentOrders: recentResult.rows || [],
       }
     } catch (err: any) {

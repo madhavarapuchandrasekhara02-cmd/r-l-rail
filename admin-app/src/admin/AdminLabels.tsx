@@ -29,6 +29,7 @@ export default function AdminLabels() {
     return shipments.filter((s: any) => 
       !q ||
       s.waybill?.toLowerCase().includes(q) ||
+      s.order_number?.toLowerCase().includes(q) ||
       s.order_id?.toLowerCase().includes(q)
     )
   }, [shipments, searchQuery])
@@ -128,7 +129,7 @@ export default function AdminLabels() {
                       <div className="text-[10px] text-[#B37943]">{new Date(s.created_at).toLocaleTimeString()}</div>
                     </td>
                     <td className="py-4 px-4 font-mono font-bold">{s.waybill}</td>
-                    <td className="py-4 px-4 text-[#7B6856] text-[10px] truncate max-w-[150px]">{s.order_id}</td>
+                    <td className="py-4 px-4 font-mono font-bold text-xs text-[#4A3525]">{s.order_number || s.order_id}</td>
                     <td className="py-4 px-4 text-center">
                       <span className="px-2 py-1 bg-blue-50 text-blue-700 rounded-full font-bold text-[9px] tracking-wider uppercase border border-blue-100">
                         {s.tracking_status || 'Generated'}

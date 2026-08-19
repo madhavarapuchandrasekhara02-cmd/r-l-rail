@@ -415,9 +415,17 @@ export const dispatchRouter = createRouter({
       console.error('[Dispatch] Auto-delivery simulation failed:', simulationErr)
     }
 
-    const { rows: shipments } = await db.query(
-      'SELECT * FROM shipments ORDER BY created_at DESC LIMIT 1000'
-    )
+    const { rows: shipments } = await db.query(`
+      SELECT 
+        s.*,
+        o.order_number,
+        o.customer_name,
+        o.customer_phone
+      FROM shipments s
+      LEFT JOIN orders o ON s.order_id = o.id
+      ORDER BY s.created_at DESC
+      LIMIT 1000
+    `)
 
     return shipments || []
   }),
