@@ -40,7 +40,7 @@ export default function AdminDashboard() {
           </div>
 
           <Link
-            href="/pack-and-ship"
+            href="/dispatch"
             className="h-9 px-4 bg-[#B37943] text-white hover:bg-[#96612F] rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm active:scale-95"
           >
             <PackageCheck className="w-3.5 h-3.5" /> Pack & Ship
@@ -87,7 +87,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Card 3: ACTION REQUIRED */}
-        <Link href="/pack-and-ship" className="block">
+        <Link href="/dispatch" className="block">
           <div className="bg-white rounded-2xl border border-[#E5C492] p-5 shadow-xl shadow-[#4A3525]/5 relative overflow-hidden group hover:border-[#B37943] transition-all cursor-pointer">
             <div className="absolute -top-10 -right-10 w-24 h-24 bg-rose-500/5 rounded-full group-hover:scale-110 transition-transform duration-500" />
             <div className="flex items-center justify-between mb-4">

@@ -380,12 +380,21 @@ export const orderRouter = createRouter({
         `),
         db.query(`
           SELECT 
-            COUNT(CASE WHEN waybill IS NOT NULL AND waybill != '' THEN 1 END)::integer as delhivery_count,
-            COUNT(CASE WHEN waybill IS NULL OR waybill = '' THEN 1 END)::integer as manual_dtdc_count,
+            COUNT(CASE 
+              WHEN waybill LIKE 'MANUAL-%' 
+                OR courier_partner ILIKE '%manual%' 
+                OR courier_partner ILIKE '%dtdc%' 
+              THEN 1 END)::integer as manual_dtdc_count,
+
+            COUNT(CASE 
+              WHEN (waybill NOT LIKE 'MANUAL-%' OR waybill IS NULL) 
+                AND (courier_partner IS NULL OR courier_partner = '' OR courier_partner ILIKE '%delhivery%') 
+              THEN 1 END)::integer as delhivery_count,
+
             COUNT(*)::integer as total_shipments
           FROM shipments
         `),
-        db.query("SELECT * FROM orders ORDER BY created_at DESC LIMIT 6"),
+        db.query("SELECT * FROM orders ORDER BY created_at DESC LIMIT 5"),
       ])
 
       const stats = statsResult.rows[0] || {}
