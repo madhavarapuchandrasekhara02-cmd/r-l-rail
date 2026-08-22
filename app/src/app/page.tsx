@@ -20,16 +20,16 @@ export const metadata: Metadata = {
   description:
     "Experience the epitome of pure, luxurious Ayurvedic wellness. Roots & Leaves offers handcrafted, 100% natural hair and face care rituals.",
   alternates: {
-    canonical: "https://www.rootsandleaves.in",
+    canonical: "https://www.rootsandleaves.co",
   },
   openGraph: {
     title: "Roots & Leaves | Luxury Ayurvedic Hair & Skin Care",
     description:
       "Experience the epitome of pure, luxurious Ayurvedic wellness. Shop 100% natural herbal hair oils & face care rituals.",
-    url: "https://www.rootsandleaves.in",
+    url: "https://www.rootsandleaves.co",
     images: [
       {
-        url: "https://www.rootsandleaves.in/hero-page-1_v4.png",
+        url: "https://www.rootsandleaves.co/hero-page-1_v4.png",
         width: 1200,
         height: 800,
         alt: "Roots & Leaves Luxury Ayurvedic Hair & Face Care Products",
@@ -83,7 +83,7 @@ const homeFaqs = [
   },
   {
     question: "Where can I find Roots & Leaves reviews?",
-    answer: "You can find authentic customer reviews for Roots & Leaves products on our official website, rootsandleaves.in, as well as on our Google Business Profile and Instagram page.",
+    answer: "You can find authentic customer reviews for Roots & Leaves products on our official website, rootsandleaves.co, as well as on our Google Business Profile and Instagram page.",
   },
   {
     question: "Where is the best herbal oil near me?",

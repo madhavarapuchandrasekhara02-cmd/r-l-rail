@@ -52,15 +52,15 @@ export default function PageWrapper({
     if (typeof window !== 'undefined') {
       if (isAndroid) {
         // Direct Chrome Redirect to Homepage
-        window.location.href = `intent://rootsandleaves.in/#Intent;scheme=https;package=com.android.chrome;end`;
+        window.location.href = `intent://rootsandleaves.co/#Intent;scheme=https;package=com.android.chrome;end`;
       } else {
         // iOS or other:
         // Try direct Chrome deep link to Homepage first
-        window.location.href = `googlechromes://rootsandleaves.in/`;
+        window.location.href = `googlechromes://rootsandleaves.co/`;
         
         // Fallback: Redirect their current view directly to the homepage
         setTimeout(() => {
-          window.location.href = `https://rootsandleaves.in/`;
+          window.location.href = `https://rootsandleaves.co/`;
         }, 200);
       }
     }

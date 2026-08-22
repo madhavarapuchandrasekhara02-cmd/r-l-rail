@@ -11,13 +11,13 @@ export const metadata: Metadata = {
   description:
     "Learn about Roots & Leaves — South India's premium herbal hair wellness brand. Founded on traditional Ayurvedic wisdom and pure botanical care, we preserve ancient South Indian hair rituals for modern women across Andhra Pradesh, Telangana, Karnataka & Tamil Nadu.",
   alternates: {
-    canonical: "https://www.rootsandleaves.in/about",
+    canonical: "https://www.rootsandleaves.co/about",
   },
   openGraph: {
     title: "About Roots & Leaves — Our Ayurvedic Heritage & Story",
     description:
       "Discover the story behind South India's most trusted herbal hair wellness brand. Pure botanicals, ancient wisdom, modern luxury.",
-    url: "https://www.rootsandleaves.in/about",
+    url: "https://www.rootsandleaves.co/about",
   },
 };
 
@@ -32,10 +32,10 @@ const aboutPageSchema = {
   name: "About Roots & Leaves",
   description:
     "Roots & Leaves is South India's premium herbal hair wellness brand rooted in traditional Ayurvedic wisdom and pure botanical formulations.",
-  url: "https://www.rootsandleaves.in/about",
+  url: "https://www.rootsandleaves.co/about",
   mainEntity: {
     "@type": "Organization",
-    "@id": "https://www.rootsandleaves.in/#organization",
+    "@id": "https://www.rootsandleaves.co/#organization",
   },
 };
 

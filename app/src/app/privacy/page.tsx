@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     "Read the Roots & Leaves Privacy Policy. We are committed to protecting your personal information and maintaining transparency about how we collect and use your data.",
   robots: { index: true, follow: false },
   alternates: {
-    canonical: "https://www.rootsandleaves.in/privacy",
+    canonical: "https://www.rootsandleaves.co/privacy",
   },
 };
 

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     "Roots & Leaves refund and return policy. We stand behind our natural herbal products. Read our complete refund and return process to understand how we handle returns and exchanges.",
   robots: { index: true, follow: false },
   alternates: {
-    canonical: "https://www.rootsandleaves.in/returns",
+    canonical: "https://www.rootsandleaves.co/returns",
   },
 };
 

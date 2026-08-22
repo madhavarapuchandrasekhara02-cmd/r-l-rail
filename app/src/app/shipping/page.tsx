@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     "Roots & Leaves shipping policy. We deliver herbal hair care products across India including Andhra Pradesh, Telangana, Karnataka, Tamil Nadu, and all major cities. Standard delivery in 3–7 business days.",
   robots: { index: true, follow: false },
   alternates: {
-    canonical: "https://www.rootsandleaves.in/shipping",
+    canonical: "https://www.rootsandleaves.co/shipping",
   },
 };
 

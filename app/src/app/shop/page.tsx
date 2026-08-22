@@ -28,13 +28,13 @@ export const metadata: Metadata = {
     "herbal bath powder buy",
   ].join(", "),
   alternates: {
-    canonical: "https://www.rootsandleaves.in/shop",
+    canonical: "https://www.rootsandleaves.co/shop",
   },
   openGraph: {
     title: "Shop Herbal Hair Care — Roots & Leaves Natural Products",
     description:
       "Browse our full collection of premium herbal hair oils, shampoos, conditioners and more. 100% natural. Ships across South India.",
-    url: "https://www.rootsandleaves.in/shop",
+    url: "https://www.rootsandleaves.co/shop",
   },
 };
 
@@ -49,10 +49,10 @@ const collectionPageSchema = {
   name: "Roots & Leaves Herbal Products Collection",
   description:
     "Premium herbal hair care and wellness products including hair oils, shampoos, conditioners, hair dyes, and bath powders.",
-  url: "https://www.rootsandleaves.in/shop",
+  url: "https://www.rootsandleaves.co/shop",
   provider: {
     "@type": "Organization",
-    "@id": "https://www.rootsandleaves.in/#organization",
+    "@id": "https://www.rootsandleaves.co/#organization",
   },
 };
 

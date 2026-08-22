@@ -11,13 +11,13 @@ export const metadata: Metadata = {
   description:
     "Contact Roots & Leaves for questions about our herbal hair care products. Reach our apothecary team via email, phone, or WhatsApp. Located in Gajuwaka, Visakhapatnam, Andhra Pradesh. We ship across Andhra Pradesh, Telangana, Karnataka & Tamil Nadu.",
   alternates: {
-    canonical: "https://www.rootsandleaves.in/contact",
+    canonical: "https://www.rootsandleaves.co/contact",
   },
   openGraph: {
     title: "Contact Roots & Leaves — Premium Herbal Hair Brand Visakhapatnam",
     description:
       "Get in touch with our team for product queries, orders, or feedback. Available via email, phone & WhatsApp.",
-    url: "https://www.rootsandleaves.in/contact",
+    url: "https://www.rootsandleaves.co/contact",
   },
 };
 
@@ -32,10 +32,10 @@ const contactPageSchema = {
   name: "Contact Roots & Leaves",
   description:
     "Get in touch with Roots & Leaves for herbal hair care product queries, orders, and customer support.",
-  url: "https://www.rootsandleaves.in/contact",
+  url: "https://www.rootsandleaves.co/contact",
   mainEntity: {
     "@type": "LocalBusiness",
-    "@id": "https://www.rootsandleaves.in/#localbusiness",
+    "@id": "https://www.rootsandleaves.co/#localbusiness",
   },
 };
 

@@ -24,7 +24,7 @@ const envSchema = z.object({
   SELLER_STATE: z.string().min(1, "Seller state is required"),
 
   // SEO
-  NEXT_PUBLIC_SITE_URL: z.string().url("Must be a valid URL").default("https://www.rootsandleaves.in"),
+  NEXT_PUBLIC_SITE_URL: z.string().url("Must be a valid URL").default("https://www.rootsandleaves.co"),
 });
 
 const _env = envSchema.safeParse(process.env);

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     "Roots & Leaves Terms of Service. Read our complete terms and conditions governing the use of our website and purchase of our premium herbal hair care products.",
   robots: { index: true, follow: false },
   alternates: {
-    canonical: "https://www.rootsandleaves.in/terms",
+    canonical: "https://www.rootsandleaves.co/terms",
   },
 };
 

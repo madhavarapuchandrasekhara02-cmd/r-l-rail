@@ -39,7 +39,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       try {
         const res = await checkRole()
         if (res.isSuccess && res.data?.authorized) {
-          setSession({ user: { email: res.data.email || 'admin@rootsandleaves.in' } })
+          setSession({ user: { email: res.data.email || 'admin@rootsandleaves.co' } })
           setLoading(false)
         } else {
           router.push('/login')

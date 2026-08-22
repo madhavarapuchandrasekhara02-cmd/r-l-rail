@@ -45,7 +45,7 @@ export default function Contact() {
                     </div>
                     <div>
                       <p className="text-[10px] uppercase tracking-widest text-[#8B7355] mb-1">Email</p>
-                      <p className="text-[#4A3525] font-medium">hello@rootsandleaves.in</p>
+                      <p className="text-[#4A3525] font-medium">hello@rootsandleaves.co</p>
                     </div>
                   </div>
                   <div className="flex gap-4">

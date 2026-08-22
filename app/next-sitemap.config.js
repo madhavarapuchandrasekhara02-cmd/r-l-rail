@@ -3,7 +3,7 @@ dotenv.config();
 
 /** @type {import('next-sitemap').IConfig} */
 const config = {
-  siteUrl: "https://www.rootsandleaves.in",
+  siteUrl: "https://www.rootsandleaves.co",
   generateRobotsTxt: true,
   sitemapSize: 5000,
   changefreq: "weekly",

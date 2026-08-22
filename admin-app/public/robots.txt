@@ -3,7 +3,7 @@ User-agent: *
 Allow: /
 
 # Host
-Host: https://www.rootsandleaves.in
+Host: https://www.rootsandleaves.co
 
 # Sitemaps
-Sitemap: https://www.rootsandleaves.in/sitemap.xml
+Sitemap: https://www.rootsandleaves.co/sitemap.xml
