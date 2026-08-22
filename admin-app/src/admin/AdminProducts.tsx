@@ -49,6 +49,7 @@ export default function AdminProducts() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
   const fileRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
+  const [deletedVariantIds, setDeletedVariantIds] = useState<string[]>([])
   const signUploadMutation = trpc.cloudinary.signUpload.useMutation()
 
   // tRPC Mutations and Queries for Inventory (Harden RLS writes)
@@ -59,6 +60,7 @@ export default function AdminProducts() {
   const upsertProductMutation = trpc.product.upsert.useMutation()
   const upsertVariantMutation = trpc.product.upsertVariant.useMutation()
   const deleteProductMutation = trpc.product.delete.useMutation()
+  const deleteVariantMutation = trpc.product.deleteVariant.useMutation()
   const getNextSkuMutation = trpc.product.getNextSku.useMutation()
 
   useEffect(() => {
@@ -326,6 +328,13 @@ export default function AdminProducts() {
     setSaving(true)
 
     try {
+      // Delete removed variants first to keep database clean
+      if (deletedVariantIds.length > 0) {
+        for (const id of deletedVariantIds) {
+          await deleteVariantMutation.mutateAsync({ id })
+        }
+      }
+
       const productRes = await upsertProductMutation.mutateAsync({
         id: form.id || undefined,
         name: form.name,
@@ -408,6 +417,7 @@ export default function AdminProducts() {
   }
 
   function editProduct(product: any) {
+    setDeletedVariantIds([])
     setShowCustomGst(![0, 5, 12, 18, 28].includes(product.gst_rate ?? 18))
     setForm({
       id: product.id,
@@ -461,7 +471,7 @@ export default function AdminProducts() {
             </button>
           </div>
           <button
-            onClick={() => { setForm(emptyForm); setShowCustomGst(false); setShowForm(true) }}
+            onClick={() => { setForm(emptyForm); setDeletedVariantIds([]); setShowCustomGst(false); setShowForm(true) }}
             className="flex items-center gap-2 px-5 py-3 bg-[#B37943] text-white text-xs font-bold rounded-xl hover:bg-[#8A5D33] transition-all shadow-lg shadow-[#B37943]/10 uppercase tracking-widest"
           >
             <Plus className="w-3.5 h-3.5" /> New Product
@@ -496,7 +506,7 @@ export default function AdminProducts() {
           <p className="text-xl font-serif text-[#4A3525] mb-1">The shelves are empty</p>
           <p className="text-xs text-[#B37943] mb-6">Start your journey by adding your first botanical creation.</p>
           <button
-            onClick={() => { setForm(emptyForm); setShowCustomGst(false); setShowForm(true) }}
+            onClick={() => { setForm(emptyForm); setDeletedVariantIds([]); setShowCustomGst(false); setShowForm(true) }}
             className="px-6 py-3 bg-[#FAF9F6] text-[#4A3525] font-bold rounded-xl border border-[#E5C492] hover:bg-white transition-all uppercase tracking-widest text-[10px]"
           >
             Initialize Catalog
@@ -989,7 +999,13 @@ export default function AdminProducts() {
                       </div>
                       <div className="flex items-end">
                         <button
-                          onClick={() => setForm({ ...form, variants: form.variants.filter((_, idx) => idx !== i) })}
+                          onClick={() => {
+                            const variant = form.variants[i]
+                            if (variant.id) {
+                              setDeletedVariantIds(prev => [...prev, variant.id!])
+                            }
+                            setForm({ ...form, variants: form.variants.filter((_, idx) => idx !== i) })
+                          }}
                           disabled={form.variants.length === 1}
                           className="w-full py-4 text-[#B37943] hover:text-red-500 hover:bg-red-50 rounded-2xl transition-all disabled:opacity-30 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest border border-transparent hover:border-red-100"
                         >
