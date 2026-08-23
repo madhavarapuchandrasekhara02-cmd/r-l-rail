@@ -7,6 +7,7 @@ import { trpc } from '@/providers/trpc'
 import ProductCard from '@/components/ProductCard'
 import PageWrapper from '@/components/PageWrapper'
 import { CATEGORY_LIST } from '@/constants/categories'
+import { Sparkles, ArrowRight } from 'lucide-react'
 
 export default function Shop() {
   const searchParams = useSearchParams()
@@ -153,16 +154,65 @@ export default function Shop() {
                 </motion.div>
               ))}
             </div>
+          ) : !search ? (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.5, ease: 'easeOut' }}
+              className="max-w-2xl mx-auto text-center py-16 px-6 bg-white/40 backdrop-blur-md rounded-[32px] border border-[#E5C492]/20 shadow-2xl mt-4 relative overflow-hidden"
+            >
+              {/* Decorative faint background element */}
+              <div className="absolute inset-0 bg-gradient-to-br from-[#FAF9F6] to-[#F5EFE6] opacity-35 -z-10" />
+              
+              <div className="w-16 h-16 rounded-full bg-[#B37943]/10 text-[#B37943] flex items-center justify-center mx-auto mb-8 animate-pulse">
+                <Sparkles className="w-7 h-7" />
+              </div>
+
+              <h2 className="text-3xl md:text-4xl font-serif text-[#4A3525] mb-4 tracking-wide">
+                {category === 'baby-rituals'
+                  ? 'Baby Care Coming Soon'
+                  : category === 'wellness-rituals'
+                  ? 'Wellness Rituals Coming Soon'
+                  : category === 'face-rituals'
+                  ? 'Face Care Coming Soon'
+                  : 'Rituals Coming Soon'}
+              </h2>
+
+              <p className="text-[#8B7355] text-sm md:text-base leading-relaxed max-w-lg mx-auto mb-10 font-sans font-medium">
+                {category === 'baby-rituals'
+                  ? 'We are carefully handcrafting our premium Ayurvedic baby care rituals. Made with 100% natural, certified organic ingredients, designed with the utmost love for your little one\'s delicate skin.'
+                  : category === 'wellness-rituals'
+                  ? 'Ancient nourishment for modern living. Our botanical artisans are blending the purest organic elements to bring you timeless wellness rituals very soon.'
+                  : category === 'face-rituals'
+                  ? 'Glow through timeless Ayurvedic care. We are handcrafting a premium selection of face care rituals to nurture your skin\'s natural radiance.'
+                  : 'Our master blenders are handcrafting a premium selection of Ayurvedic rituals for this collection. We will bring you timeless natural care very soon.'}
+              </p>
+
+              <button
+                onClick={() => {
+                  const currentParams = new URLSearchParams(Array.from(searchParams?.entries() || []));
+                  currentParams.delete('category');
+                  updateSearchParams(currentParams);
+                }}
+                className="inline-flex items-center gap-2 px-8 h-12 bg-[#B37943] hover:bg-[#96612F] text-white rounded-full font-bold uppercase tracking-widest text-[10px] transition-all hover:translate-x-0.5 hover:shadow-lg active:scale-95 cursor-pointer shadow-md"
+              >
+                Explore Other Rituals <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </motion.div>
           ) : (
-            <div className="text-center py-20">
-              <p className="text-[#8B7355] text-lg">
-                {search ? `No products found for "${search}"` : 'No products available'}
+            <div className="text-center py-20 bg-white/40 backdrop-blur-md rounded-[32px] border border-[#E5C492]/20 shadow-xl max-w-xl mx-auto p-8">
+              <p className="text-[#8B7355] text-lg font-serif">
+                No products found for "{search}"
               </p>
               <button
-                onClick={() => updateSearchParams(new URLSearchParams())}
-                className="mt-4 text-sm text-[#B37943] hover:underline cursor-pointer"
+                onClick={() => {
+                  const currentParams = new URLSearchParams(Array.from(searchParams?.entries() || []));
+                  currentParams.delete('search');
+                  updateSearchParams(currentParams);
+                }}
+                className="mt-4 text-xs font-bold uppercase tracking-wider text-[#B37943] hover:underline cursor-pointer flex items-center justify-center gap-1 mx-auto"
               >
-                Clear filters
+                Clear Search
               </button>
             </div>
           )}
