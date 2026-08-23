@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, Package, MapPin, Calendar, Clock, AlertCircle, ShoppingBag, Truck, CheckCircle2, ChevronRight, ArrowLeft } from 'lucide-react'
+import { Search, Package, MapPin, Calendar, Clock, AlertCircle, ShoppingBag, Truck, CheckCircle2, ChevronRight, ArrowLeft, RotateCcw, XCircle } from 'lucide-react'
 // Removed direct supabase client import for security hardening
 import PageWrapper from '@/components/PageWrapper'
 import { trpc } from '@/providers/trpc'
@@ -41,24 +41,28 @@ export default function TrackOrder() {
   // Calculate active steps for timeline
   const shipment = order?.shipments?.[0]
   
-  // Normalize live status
-  const liveStatus = (trackingData?.success ? trackingData.status?.toLowerCase() : '') || ''
-  const dbStatus = shipment?.tracking_status?.toLowerCase() || ''
-  const ordStatus = order?.status?.toLowerCase() || ''
+  // Normalize live status (with trim to handle Delhivery trailing spaces)
+  const liveStatus = (trackingData?.success ? trackingData.status?.toLowerCase().trim() : '') || ''
+  const dbStatus = shipment?.tracking_status?.toLowerCase().trim() || ''
+  const ordStatus = order?.status?.toLowerCase().trim() || ''
   
   // Scan statuses and locations
   const scanStatuses = (trackingData?.activity || []).map((s: any) => s.status?.toLowerCase() || '')
   const scanLocations = (trackingData?.activity || []).map((s: any) => s.location?.toLowerCase() || '')
 
+  // Helper: was this order ever physically shipped via Delhivery?
+  const wasEverShipped = !!waybill && waybill !== 'UNSERVICEABLE' && !waybill.startsWith('MANUAL-')
+
   // 1. Order Confirmed: always true if order exists
   const step1Active = true
 
-  // 2. Packed: packed, shipped, or delivered
-  const step2Active = ['packed', 'shipped', 'delivered'].includes(ordStatus) || ['packed', 'shipped', 'delivered'].includes(dbStatus)
+  // 2. Packed: packed, shipped, delivered, or post-shipping terminal states (RTO/Returned must have been packed)
+  const step2Active = ['packed', 'shipped', 'delivered', 'rto', 'returned'].includes(ordStatus) || (ordStatus === 'cancelled' && wasEverShipped) || ['packed', 'shipped', 'delivered'].includes(dbStatus)
 
   // 3. Pickup Scheduled: schedule created
   const step3Active = 
-    ['shipped', 'delivered'].includes(ordStatus) ||
+    ['shipped', 'delivered', 'rto', 'returned'].includes(ordStatus) ||
+    (ordStatus === 'cancelled' && wasEverShipped) ||
     ['shipped', 'delivered'].includes(dbStatus) ||
     shipment?.pickup_status?.toLowerCase() === 'scheduled' || 
     !!shipment?.pickup_scheduled_time ||
@@ -66,12 +70,13 @@ export default function TrackOrder() {
 
   // 4. Dispatched: marked dispatched in admin
   const step4Active = 
-    ['shipped', 'delivered'].includes(ordStatus) ||
+    ['shipped', 'delivered', 'rto', 'returned'].includes(ordStatus) ||
+    (ordStatus === 'cancelled' && wasEverShipped) ||
     ['shipped', 'delivered'].includes(dbStatus) ||
     scanStatuses.some((s: string) => s.includes('shipped') || s.includes('dispatched') || s.includes('transit'))
 
-  // 5. Delivered: successfully received
-  const step5Active = ordStatus === 'delivered' || liveStatus.includes('delivered') || dbStatus === 'delivered'
+  // 5. Delivered: successfully received (EXACT match to prevent "RTO Delivered" false positive)
+  const step5Active = ordStatus === 'delivered' || liveStatus === 'delivered' || dbStatus === 'delivered'
 
   const steps = [
     { status: 'Order Confirmed', icon: ShoppingBag, active: step1Active, desc: 'Your ritual has been received' },
@@ -130,6 +135,10 @@ export default function TrackOrder() {
       case 'shipped': return 'text-blue-600 bg-blue-100'
       case 'processing': return 'text-orange-600 bg-orange-100'
       case 'paid': return 'text-emerald-600 bg-emerald-100'
+      case 'packed': return 'text-orange-600 bg-orange-100'
+      case 'rto': return 'text-red-600 bg-red-100'
+      case 'returned': return 'text-purple-600 bg-purple-100'
+      case 'cancelled': return 'text-gray-600 bg-gray-200'
       default: return 'text-gray-600 bg-gray-100'
     }
   }
@@ -334,6 +343,70 @@ export default function TrackOrder() {
                     </div>
                   </div>
                 </div>
+
+                {/* Alternative / DTDC Courier Message */}
+                {/* RTO Alert Banner */}
+                {ordStatus === 'rto' && (
+                  <motion.div 
+                    initial={{ opacity: 0, scale: 0.95 }} 
+                    animate={{ opacity: 1, scale: 1 }} 
+                    className="bg-red-50 rounded-[32px] border border-red-200 shadow-xl p-8 md:p-10"
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-2xl bg-red-100 flex items-center justify-center text-red-600 shrink-0">
+                        <RotateCcw className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg text-red-800 font-serif font-bold">Return to Origin (RTO)</h3>
+                        <p className="text-xs text-red-700 leading-relaxed mt-2 font-medium">
+                          Unfortunately, our courier partner was unable to deliver this order and the package is being returned to our warehouse. This can happen due to an incorrect address, the recipient being unavailable, or a delivery attempt failure. Please contact us at <strong>rootsleaves02@gmail.com</strong> or call <strong>9573826186</strong> for a re-shipment or refund.
+                        </p>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+
+                {/* Returned Alert Banner */}
+                {ordStatus === 'returned' && (
+                  <motion.div 
+                    initial={{ opacity: 0, scale: 0.95 }} 
+                    animate={{ opacity: 1, scale: 1 }} 
+                    className="bg-purple-50 rounded-[32px] border border-purple-200 shadow-xl p-8 md:p-10"
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-2xl bg-purple-100 flex items-center justify-center text-purple-600 shrink-0">
+                        <RotateCcw className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg text-purple-800 font-serif font-bold">Order Returned</h3>
+                        <p className="text-xs text-purple-700 leading-relaxed mt-2 font-medium">
+                          This order has been returned. If you did not request a return, please contact us at <strong>rootsleaves02@gmail.com</strong> or call <strong>9573826186</strong> and we will arrange a re-shipment immediately.
+                        </p>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+
+                {/* Cancelled Alert Banner */}
+                {ordStatus === 'cancelled' && (
+                  <motion.div 
+                    initial={{ opacity: 0, scale: 0.95 }} 
+                    animate={{ opacity: 1, scale: 1 }} 
+                    className="bg-gray-50 rounded-[32px] border border-gray-300 shadow-xl p-8 md:p-10"
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-2xl bg-gray-200 flex items-center justify-center text-gray-600 shrink-0">
+                        <XCircle className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg text-gray-800 font-serif font-bold">Order Cancelled</h3>
+                        <p className="text-xs text-gray-600 leading-relaxed mt-2 font-medium">
+                          This order has been cancelled. If you believe this is a mistake, please contact us at <strong>rootsleaves02@gmail.com</strong> or call <strong>9573826186</strong>.
+                        </p>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
 
                 {/* Alternative / DTDC Courier Message */}
                 {waybill && isManual && (

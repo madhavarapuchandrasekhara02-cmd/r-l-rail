@@ -131,7 +131,7 @@ export const shippingRouter = createRouter({
         }
 
         const controller = new AbortController()
-        const timeoutId = setTimeout(() => controller.abort(), 5000) // 5 second timeout
+        const timeoutId = setTimeout(() => controller.abort(), 10000) // 10 second timeout
 
         const res = await fetch(
           `${DELHIVERY_BASE}/api/v1/packages/json/?waybill=${input.waybill}`,
@@ -167,7 +167,7 @@ export const shippingRouter = createRouter({
 
         return {
           success: true,
-          status: shipment.Status?.Status || 'Dispatched',
+          status: (shipment.Status?.Status || 'Dispatched').trim(),
           activity: activity.length > 0 ? activity : [
             {
               status: shipment.Status?.Status || 'In Transit',
