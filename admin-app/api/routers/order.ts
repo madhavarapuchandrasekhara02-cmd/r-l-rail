@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { TRPCError } from '@trpc/server'
 import { createRouter, adminQuery, adminMutation } from '../trpc-middleware'
 import { db } from '../lib/db'
 
@@ -204,12 +205,17 @@ export const orderRouter = createRouter({
           [input.id]
         )
 
-        if (orderResult.rows.length === 0) throw new Error('Order not found')
+        if (orderResult.rows.length === 0) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'Order not found' })
+        }
         const currentStatus = orderResult.rows[0].status
         const allowedTargets = VALID_TRANSITIONS[currentStatus] || []
 
         if (currentStatus !== input.status && !allowedTargets.includes(input.status)) {
-          throw new Error(`Invalid status transition: "${currentStatus}" to "${input.status}"`)
+          throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: `Cannot change status from "${currentStatus}" to "${input.status}". Allowed transitions from "${currentStatus}": ${allowedTargets.length > 0 ? allowedTargets.join(', ') : 'None (terminal state)'}`
+          })
         }
 
         const updateResult = await db.query(
@@ -219,7 +225,8 @@ export const orderRouter = createRouter({
 
         return { order: updateResult.rows[0] }
       } catch (err: any) {
-        throw new Error(err.message || 'Failed to update order status')
+        if (err instanceof TRPCError) throw err
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: err.message || 'Failed to update order status' })
       }
     }),
 
