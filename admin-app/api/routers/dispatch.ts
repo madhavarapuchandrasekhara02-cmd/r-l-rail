@@ -108,7 +108,7 @@ export const dispatchRouter = createRouter({
           // Check if shipment already exists for this order
           const existingShipment = shipmentByOrderId[orderId]
 
-          if (existingShipment?.waybill) {
+          if (existingShipment?.waybill && existingShipment.waybill !== 'UNSERVICEABLE') {
             errors.push({ orderId, orderNumber: order.order_number, reason: `Already has waybill: ${existingShipment.waybill}` })
             continue
           }
