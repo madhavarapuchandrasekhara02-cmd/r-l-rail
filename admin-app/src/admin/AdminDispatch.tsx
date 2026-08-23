@@ -1059,24 +1059,32 @@ export default function AdminDispatch() {
             </div>
             
             <div className="p-6 space-y-6">
-              {/* Success Info Banner */}
-              <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="text-xs font-bold text-emerald-800 uppercase tracking-wide">
-                    {resultsData.packages?.length || 0} Labels Successfully Generated
-                  </h4>
-                  {resultsData.waybills && resultsData.waybills.length > 0 ? (
+              {/* Success / Error Info Banner */}
+              {(resultsData.packages?.length || 0) > 0 ? (
+                <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 flex items-start gap-3">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                  <div>
+                    <h4 className="text-xs font-bold text-emerald-800 uppercase tracking-wide">
+                      {resultsData.packages?.length || 0} Labels Successfully Generated
+                    </h4>
                     <p className="text-[10px] text-emerald-600 font-medium mt-1 font-sans">
                       These orders have been moved to the <strong className="text-emerald-700">Awaiting Courier</strong> tab.
                     </p>
-                  ) : (
-                    <p className="text-[10px] text-emerald-600 font-medium mt-1 font-sans">
-                      No new shipping labels were generated in this batch.
-                    </p>
-                  )}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="bg-rose-50 border border-rose-100 rounded-2xl p-4 flex items-start gap-3">
+                  <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                  <div>
+                    <h4 className="text-xs font-bold text-rose-800 uppercase tracking-wide">
+                      0 Labels Successfully Generated
+                    </h4>
+                    <p className="text-[10px] text-rose-600 font-medium mt-1 font-sans">
+                      No new shipping labels were generated in this batch. Please review the errors below.
+                    </p>
+                  </div>
+                </div>
+              )}
 
               {/* Lists section */}
               {resultsData.errors && resultsData.errors.length > 0 && (
