@@ -116,7 +116,7 @@ export default function TrackOrder() {
     e.preventDefault()
     const cleanQ = searchQuery.trim()
     if (!cleanQ) {
-      setError('Order Number or Phone Number is required.')
+      setError('Phone Number is required.')
       return
     }
     setError('')
@@ -151,7 +151,7 @@ export default function TrackOrder() {
             <span className="label-luxury-small">Ritual Journey</span>
             <h1 className="text-4xl md:text-5xl text-[#4A3525] mt-6 font-serif">Track Your Order</h1>
             <p className="mt-6 text-[#8B7355] font-sans">
-              Enter your Order Number or Phone Number to follow your sacred ritual's journey.
+              Enter your phone number to follow your sacred ritual's journey.
             </p>
           </motion.div>
 
@@ -159,12 +159,12 @@ export default function TrackOrder() {
           <motion.div {...fadeUp} transition={{ delay: 0.1 }} className="max-w-xl mx-auto">
             <form onSubmit={handleTrack} className="bg-white/80 backdrop-blur-md rounded-3xl border border-[#E5C492]/30 shadow-xl p-8 space-y-5">
               <div>
-                <label className="block text-xs font-bold text-[#4A3525] uppercase tracking-wider mb-2 font-sans">Order Number or Phone Number</label>
+                <label className="block text-xs font-bold text-[#4A3525] uppercase tracking-wider mb-2 font-sans">Please enter the phone number which you used to order</label>
                 <input 
                   type="text" 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="e.g. RAL-1001 or 9876543210"
+                  placeholder="e.g. 9876543210"
                   className="w-full h-12 px-6 rounded-2xl bg-[#FBF8F3] border border-[#E5C492]/20 focus:border-[#B37943] focus:bg-white outline-none transition-all font-sans text-sm text-[#4A3525]"
                 />
               </div>
