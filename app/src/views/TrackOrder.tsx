@@ -359,7 +359,7 @@ export default function TrackOrder() {
                       <div>
                         <h3 className="text-lg text-red-800 font-serif font-bold">Return to Origin (RTO)</h3>
                         <p className="text-xs text-red-700 leading-relaxed mt-2 font-medium">
-                          Unfortunately, our courier partner was unable to deliver this order and the package is being returned to our warehouse. This can happen due to an incorrect address, the recipient being unavailable, or a delivery attempt failure. Please contact us at <strong>rootsleaves02@gmail.com</strong> or call <strong>9573826186</strong> for a re-shipment or refund.
+                          Unfortunately, our courier partner was unable to deliver this order and the package is being returned to our warehouse. This can happen due to an incorrect address, the recipient being unavailable, or a delivery attempt failure. Please contact us at <strong>rootsleaves02@gmail.com</strong> or call <strong>6301204845</strong> for a re-shipment.
                         </p>
                       </div>
                     </div>
@@ -380,7 +380,7 @@ export default function TrackOrder() {
                       <div>
                         <h3 className="text-lg text-purple-800 font-serif font-bold">Order Returned</h3>
                         <p className="text-xs text-purple-700 leading-relaxed mt-2 font-medium">
-                          This order has been returned. If you did not request a return, please contact us at <strong>rootsleaves02@gmail.com</strong> or call <strong>9573826186</strong> and we will arrange a re-shipment immediately.
+                          This order has been returned. If you did not request a return, please contact us at <strong>rootsleaves02@gmail.com</strong> or call <strong>6301204845</strong> and we will arrange a re-shipment immediately.
                         </p>
                       </div>
                     </div>
@@ -401,7 +401,7 @@ export default function TrackOrder() {
                       <div>
                         <h3 className="text-lg text-gray-800 font-serif font-bold">Order Cancelled</h3>
                         <p className="text-xs text-gray-600 leading-relaxed mt-2 font-medium">
-                          This order has been cancelled. If you believe this is a mistake, please contact us at <strong>rootsleaves02@gmail.com</strong> or call <strong>9573826186</strong>.
+                          This order has been cancelled. If you believe this is a mistake, please contact us at <strong>rootsleaves02@gmail.com</strong> or call <strong>6301204845</strong>.
                         </p>
                       </div>
                     </div>
