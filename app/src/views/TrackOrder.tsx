@@ -151,7 +151,7 @@ export default function TrackOrder() {
             <span className="label-luxury-small">Ritual Journey</span>
             <h1 className="text-4xl md:text-5xl text-[#4A3525] mt-6 font-serif">Track Your Order</h1>
             <p className="mt-6 text-[#8B7355] font-sans">
-              Enter your phone number to follow your sacred ritual's journey.
+              Please enter the phone number which you used to order.
             </p>
           </motion.div>
 
@@ -159,7 +159,7 @@ export default function TrackOrder() {
           <motion.div {...fadeUp} transition={{ delay: 0.1 }} className="max-w-xl mx-auto">
             <form onSubmit={handleTrack} className="bg-white/80 backdrop-blur-md rounded-3xl border border-[#E5C492]/30 shadow-xl p-8 space-y-5">
               <div>
-                <label className="block text-xs font-bold text-[#4A3525] uppercase tracking-wider mb-2 font-sans">Please enter the phone number which you used to order</label>
+                <label className="block text-xs font-bold text-[#4A3525] uppercase tracking-wider mb-2 font-sans">Phone Number</label>
                 <input 
                   type="text" 
                   value={searchQuery}
