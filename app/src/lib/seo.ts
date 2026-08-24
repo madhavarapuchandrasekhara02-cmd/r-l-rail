@@ -13,8 +13,8 @@ import type { Metadata } from "next";
 export const BRAND = {
   name: "Roots & Leaves",
   legalName: "Roots & Leaves",
-  url: "https://www.rootsandleaves.co",
-  logo: "https://www.rootsandleaves.co/roots-logo.png",
+  url: "https://rootsandleaves.co",
+  logo: "https://rootsandleaves.co/roots-logo.png",
   email: "Rootsleaves2@gmail.com",
   phone: ["+916301204845"],
   address: {

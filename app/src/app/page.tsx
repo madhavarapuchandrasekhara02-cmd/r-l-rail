@@ -20,16 +20,16 @@ export const metadata: Metadata = {
   description:
     "Experience the epitome of pure, luxurious Ayurvedic wellness. Roots & Leaves offers handcrafted, 100% natural hair and face care rituals.",
   alternates: {
-    canonical: "https://www.rootsandleaves.co",
+    canonical: "https://rootsandleaves.co",
   },
   openGraph: {
     title: "Roots & Leaves | Luxury Ayurvedic Hair & Skin Care",
     description:
       "Experience the epitome of pure, luxurious Ayurvedic wellness. Shop 100% natural herbal hair oils & face care rituals.",
-    url: "https://www.rootsandleaves.co",
+    url: "https://rootsandleaves.co",
     images: [
       {
-        url: "https://www.rootsandleaves.co/roots-logo.png",
+        url: "https://rootsandleaves.co/roots-logo.png",
         width: 1200,
         height: 630,
         alt: "Roots & Leaves Luxury Ayurvedic Hair & Face Care Products",
