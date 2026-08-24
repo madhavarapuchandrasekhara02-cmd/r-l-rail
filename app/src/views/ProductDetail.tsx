@@ -92,13 +92,56 @@ export default function ProductDetail({ initialProduct }: { initialProduct?: any
               </div>
             )}
             <div className="relative flex-1 aspect-[4/5] lg:h-[600px] bg-[#F0E6D9] rounded-3xl overflow-hidden group">
-              <AnimatePresence mode="wait">
-                <MotionImage key={activeImage} src={getGalleryImage(images[activeImage])} alt={product.name} width={1200} height={1500} quality={95} priority={true} sizes="(max-width: 1024px) 100vw, 600px" unoptimized className="absolute inset-0 w-full h-full object-cover" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} drag="x" dragConstraints={{ left: 0, right: 0 }} onDragEnd={handleDragEnd} />
-              </AnimatePresence>
+              {/* Inner sliding row */}
+              <motion.div 
+                animate={{ x: `-${activeImage * 100}%` }}
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                className="absolute inset-0 flex w-full h-full cursor-grab active:cursor-grabbing"
+                drag="x"
+                dragConstraints={{ left: 0, right: 0 }}
+                onDragEnd={(e, info) => {
+                  const threshold = 50;
+                  if (info.offset.x < -threshold && activeImage < images.length - 1) {
+                    setActiveImage(activeImage + 1);
+                  } else if (info.offset.x > threshold && activeImage > 0) {
+                    setActiveImage(activeImage - 1);
+                  }
+                }}
+              >
+                {images.map((img: string, i: number) => (
+                  <div key={i} className="w-full h-full flex-shrink-0 relative select-none">
+                    <Image 
+                      src={getGalleryImage(img)} 
+                      alt={`${product.name} - View ${i + 1}`} 
+                      fill
+                      priority={i === 0} 
+                      quality={95}
+                      unoptimized
+                      className="object-cover pointer-events-none" 
+                    />
+                  </div>
+                ))}
+              </motion.div>
+
+              {/* Navigation Arrows */}
               {images.length > 1 && (
                 <>
-                  {activeImage > 0 && (<button onClick={() => setActiveImage(activeImage - 1)} className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-[#FAF9F6]/80 backdrop-blur rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"><ChevronDown className="w-5 h-5 text-[#4A3525] rotate-90" /></button>)}
-                  {activeImage < images.length - 1 && (<button onClick={() => setActiveImage(activeImage + 1)} className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-[#FAF9F6]/80 backdrop-blur rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"><ChevronDown className="w-5 h-5 text-[#4A3525] -rotate-90" /></button>)}
+                  {activeImage > 0 && (
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); setActiveImage(activeImage - 1); }} 
+                      className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-[#FAF9F6]/80 backdrop-blur rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer z-10 hover:bg-[#FAF9F6]"
+                    >
+                      <ChevronDown className="w-5 h-5 text-[#4A3525] rotate-90" />
+                    </button>
+                  )}
+                  {activeImage < images.length - 1 && (
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); setActiveImage(activeImage + 1); }} 
+                      className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-[#FAF9F6]/80 backdrop-blur rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer z-10 hover:bg-[#FAF9F6]"
+                    >
+                      <ChevronDown className="w-5 h-5 text-[#4A3525] -rotate-90" />
+                    </button>
+                  )}
                 </>
               )}
             </div>
