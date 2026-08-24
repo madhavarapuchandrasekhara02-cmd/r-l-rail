@@ -15,13 +15,13 @@ const envSchema = z.object({
   DELHIVERY_ORIGIN_PINCODE: z.string().min(6, "Valid origin pincode is required"),
   DELHIVERY_PICKUP_LOCATION_NAME: z.string().min(1, "Pickup location name is required"),
   DELHIVERY_CLIENT_NAME: z.string().min(1, "Client name is required"),
-  DELHIVERY_WEBHOOK_SECRET: z.string().min(1, "Delhivery Webhook Secret is required"),
+  DELHIVERY_WEBHOOK_SECRET: z.string().default("default_delhivery_webhook_secret"),
 
   // Database Connection
   DATABASE_URL: z.string().min(1, "Database URL is required"),
 
   // Seller Details (Only state is needed for GST CGST/IGST tax calculation)
-  SELLER_STATE: z.string().min(1, "Seller state is required"),
+  SELLER_STATE: z.string().default("Andhra Pradesh"),
 
   // SEO
   NEXT_PUBLIC_SITE_URL: z.string().url("Must be a valid URL").default("https://rootsandleaves.co"),
