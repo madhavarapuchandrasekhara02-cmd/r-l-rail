@@ -108,12 +108,12 @@ export default function ProductCard({ id, name, slug, category, images, minPrice
         </div>
 
         {variants && variants.length > 0 && (
-          <div className="mb-3 flex flex-wrap gap-1.5 md:gap-2">
+          <div className="mb-3 flex flex-wrap gap-1 md:gap-2">
             {variants.map((v) => (
               <button
                 key={v.id}
                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); setSelectedVariant(v); }}
-                className={`px-2.5 py-1.5 md:px-3 md:py-1.5 text-[10px] md:text-[9px] font-bold uppercase tracking-widest rounded-lg transition-all duration-250 border cursor-pointer min-h-[30px] md:min-h-0 ${
+                className={`px-1.5 py-1 md:px-3 md:py-1.5 text-[9px] font-bold uppercase tracking-wider md:tracking-widest rounded-lg transition-all duration-250 border cursor-pointer min-h-[26px] md:min-h-0 ${
                   selectedVariant?.id === v.id
                     ? 'bg-[#4A3525] border-[#4A3525] text-[#FAF9F6] shadow-md'
                     : 'bg-transparent border-[#E5C492]/30 text-[#8B7355] hover:border-[#B37943] hover:text-[#4A3525]'
