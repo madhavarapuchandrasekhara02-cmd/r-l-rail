@@ -21,20 +21,25 @@ export const revalidate = 600 // Revalidate every 10 minutes
 
 // Cached function to fetch product and variants in a single request lifecycle
 const getProduct = cache(async (slug: string) => {
-  const { rows: products } = await db.query(
-    "SELECT * FROM products WHERE slug = $1",
-    [slug]
-  );
-  const product = products[0] || null;
-
-  if (product) {
-    const { rows: variants } = await db.query(
-      "SELECT * FROM product_variants WHERE product_id = $1",
-      [product.id]
+  try {
+    const { rows: products } = await db.query(
+      "SELECT * FROM products WHERE slug = $1",
+      [slug]
     );
-    product.product_variants = variants;
+    const product = products[0] || null;
+
+    if (product) {
+      const { rows: variants } = await db.query(
+        "SELECT * FROM product_variants WHERE product_id = $1",
+        [product.id]
+      );
+      product.product_variants = variants;
+    }
+    return product;
+  } catch (err) {
+    console.error(`[Dynamic Product SSR Query] Error loading slug: ${slug}`, err);
+    return null;
   }
-  return product;
 });
 
 // ─── Dynamic Metadata ────────────────────────────────────────────────────────

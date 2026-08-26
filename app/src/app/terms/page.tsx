@@ -7,12 +7,12 @@ import SchemaOrg from "@/components/SchemaOrg";
 import { buildBreadcrumbSchema } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Terms of Service — Roots & Leaves",
+  title: "Terms of Service",
   description:
     "Roots & Leaves Terms of Service. Read our complete terms and conditions governing the use of our website and purchase of our premium herbal hair care products.",
   robots: { index: true, follow: false },
   alternates: {
-    canonical: "https://www.rootsandleaves.co/terms",
+    canonical: "https://rootsandleaves.co/terms",
   },
 };
 

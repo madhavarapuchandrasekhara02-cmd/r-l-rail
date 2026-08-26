@@ -7,12 +7,12 @@ import SchemaOrg from "@/components/SchemaOrg";
 import { buildBreadcrumbSchema } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Shipping Policy — Roots & Leaves | Delivery Across South India",
+  title: "Shipping & Delivery Policy",
   description:
     "Roots & Leaves shipping policy. We deliver herbal hair care products across India including Andhra Pradesh, Telangana, Karnataka, Tamil Nadu, and all major cities. Standard delivery in 3–7 business days.",
   robots: { index: true, follow: false },
   alternates: {
-    canonical: "https://www.rootsandleaves.co/shipping",
+    canonical: "https://rootsandleaves.co/shipping",
   },
 };
 

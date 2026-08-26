@@ -7,12 +7,12 @@ import SchemaOrg from "@/components/SchemaOrg";
 import { buildBreadcrumbSchema } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — Roots & Leaves",
+  title: "Privacy Policy",
   description:
     "Read the Roots & Leaves Privacy Policy. We are committed to protecting your personal information and maintaining transparency about how we collect and use your data.",
   robots: { index: true, follow: false },
   alternates: {
-    canonical: "https://www.rootsandleaves.co/privacy",
+    canonical: "https://rootsandleaves.co/privacy",
   },
 };
 
