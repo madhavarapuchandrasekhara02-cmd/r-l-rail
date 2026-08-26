@@ -32,7 +32,13 @@ const nextConfig = {
 
   // ── Bundle Optimization ──────────────────────────────────────────────────
   // Ensure ESM-heavy packages are correctly transpiled
-  transpilePackages: ["lucide-react"],
+  transpilePackages: [
+    "lucide-react",
+    "@tanstack/react-query",
+    "@tanstack/query-core",
+    "@trpc/client",
+    "@trpc/react-query"
+  ],
 
   // ── HTTP Headers ─────────────────────────────────────────────────────────
   async headers() {

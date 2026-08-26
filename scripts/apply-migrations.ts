@@ -24,7 +24,8 @@ async function applyMigrations() {
     'migration.sql',
     'create_order_transaction.sql',
     'save_shipments_and_update_status.sql',
-    'fix-invoice-trigger.sql'
+    'fix-invoice-trigger.sql',
+    'scripts/add_order_items_foreign_keys.sql'
   ]
 
   try {

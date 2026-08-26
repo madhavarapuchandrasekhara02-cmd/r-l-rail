@@ -36,7 +36,16 @@ export function getOptimizedImage(url: string, options: CloudinaryOptions = {}):
     const rest = url.substring(uploadIndex + 8);    // e.g. "v12345678/folder/image.jpg"
 
     const qualityParam = options.quality ? `q_${options.quality}` : 'q_100';
-    const formatParam = options.format ? `f_${options.format}` : 'f_auto';
+    const isLegacySafari = typeof window !== 'undefined' && 
+      /Safari/i.test(navigator.userAgent) && 
+      !/Chrome/i.test(navigator.userAgent) && 
+      /Version\/15/i.test(navigator.userAgent);
+
+    const formatParam = options.format 
+      ? `f_${options.format}` 
+      : isLegacySafari 
+        ? 'f_webp' 
+        : 'f_auto';
     const transformations: string[] = [formatParam, qualityParam, 'e_sharpen:90'];
 
     if (options.width) {

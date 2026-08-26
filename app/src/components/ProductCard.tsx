@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowRight, Plus, Minus, ShoppingCart } from 'lucide-react'
 import { useCart, useUIStore } from '@/lib/store'
@@ -25,6 +25,13 @@ export default function ProductCard({ id, name, slug, category, images, minPrice
   const cartItem = items.find((i) => i.productId === id && (selectedVariant ? i.variantId === selectedVariant.id : true))
   const quantity = cartItem?.quantity || 0
   const [imgLoaded, setImgLoaded] = useState(false)
+  const imgRef = useRef<HTMLImageElement>(null)
+
+  useEffect(() => {
+    if (imgRef.current?.complete) {
+      setImgLoaded(true)
+    }
+  }, [])
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -71,6 +78,7 @@ export default function ProductCard({ id, name, slug, category, images, minPrice
             )}
             <div className="w-full h-full overflow-hidden transition-transform duration-[600ms] ease-out group-hover:scale-[1.03]">
               <Image
+                ref={imgRef}
                 src={imageUrl}
                 alt={`${name} — Roots & Leaves premium herbal ${category.replace('-', ' ')} product`}
                 width={600}
