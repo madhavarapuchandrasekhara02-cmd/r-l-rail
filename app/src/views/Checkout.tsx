@@ -673,6 +673,7 @@ export default function Checkout() {
                 {modalError.message}
               </p>
               <button
+                type="button"
                 onClick={() => setModalError(null)}
                 className="w-full h-12 bg-[#2A1F16] text-[#FAF8F5] rounded-full font-bold uppercase tracking-widest text-xs hover:bg-[#1A130E] transition-all duration-300 cursor-pointer"
               >
