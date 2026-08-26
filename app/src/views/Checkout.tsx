@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ShoppingBag, ChevronRight, ChevronDown, MapPin, Truck, CreditCard, ShieldCheck, CheckCircle2, ArrowLeft, ArrowRight, Minus, Plus, Trash2 } from 'lucide-react'
+import { ShoppingBag, ChevronRight, ChevronDown, MapPin, Truck, CreditCard, ShieldCheck, CheckCircle2, ArrowLeft, ArrowRight, Minus, Plus, Trash2, AlertCircle } from 'lucide-react'
 import { useCart } from '@/lib/store'
 import PageWrapper from '@/components/PageWrapper'
 import { getThumbnailImage } from '@/lib/cloudinary'
@@ -42,6 +42,7 @@ export default function Checkout() {
   })
   const [browserConfirmed, setBrowserConfirmed] = useState(false)
   const [stateDropdownOpen, setStateDropdownOpen] = useState(false)
+  const [modalError, setModalError] = useState<{ title: string; message: string } | null>(null)
 
   // tRPC mutations for payment and secure order creation
   const initiateMutation = trpc.payment.initiate.useMutation()
@@ -192,7 +193,10 @@ export default function Checkout() {
       // 0. Load Razorpay Script
       const isLoaded = await loadRazorpay()
       if (!isLoaded) {
-        alert('Failed to load Razorpay Payment Gateway. If you are using Brave Browser, an Adblocker, or strict privacy settings, please disable shields/adblocker for this site to complete payment.')
+        setModalError({
+          title: "Payment Gateway Shielded",
+          message: "Failed to load Razorpay. If you are using Brave Browser, an Adblocker, or strict mobile privacy settings, please disable shields/adblocker for rootsandleaves.co to complete your payment safely."
+        })
         setLoading(false)
         return
       }
@@ -254,11 +258,17 @@ export default function Checkout() {
               setStep(3)
               clearCart()
             } else {
-              alert('Payment verification could not be completed. If money was deducted, your order will be confirmed automatically within a few minutes. Please do not retry the payment.')
+              setModalError({
+                title: "Verification Pending",
+                message: "Payment verification could not be completed. If money was deducted, your order will be confirmed automatically within a few minutes. Please do not retry the payment."
+              })
             }
           } catch (err: any) {
             console.error('Verification error:', err)
-            alert('We could not verify your payment due to a network issue. If money was deducted, your order will be confirmed automatically within a few minutes. Please do not retry the payment.')
+            setModalError({
+              title: "Network Verification Delay",
+              message: "We could not verify your payment due to a network issue. If money was deducted, your order will be confirmed automatically within a few minutes. Please do not retry the payment."
+            })
           } finally {
             setLoading(false)
           }
@@ -274,7 +284,10 @@ export default function Checkout() {
         modal: {
           ondismiss: function() {
             setLoading(false)
-            alert('Payment modal closed. If money was deducted, the order will automatically be updated shortly.')
+            setModalError({
+              title: "Payment Cancelled",
+              message: "Payment modal closed. If money was deducted from your account, your order will automatically be updated shortly."
+            })
           }
         }
       }
@@ -283,7 +296,10 @@ export default function Checkout() {
       rzp.open()
     } catch (err: any) {
       console.error('Order/Payment error:', err)
-      alert(err.message || 'Failed to place order. Please try again.')
+      setModalError({
+        title: "Order Process Failed",
+        message: err.message || 'Failed to place order. Please try again.'
+      })
       setLoading(false)
     }
   }
@@ -629,6 +645,43 @@ export default function Checkout() {
           </div>
         </div>
       </section>
+
+      {/* Custom Premium Modal */}
+      <AnimatePresence>
+        {modalError && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setModalError(null)}
+              className="absolute inset-0 bg-[#2A1F16]/60 backdrop-blur-sm"
+            />
+            {/* Modal Body */}
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="relative bg-[#FAF9F6] border border-[#E5C492]/40 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center z-10"
+            >
+              <div className="w-12 h-12 bg-red-500/10 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                <AlertCircle className="w-6 h-6 animate-pulse" />
+              </div>
+              <h3 className="text-xl font-serif text-[#4A3525] mb-2">{modalError.title}</h3>
+              <p className="text-sm text-[#8B7355] leading-relaxed mb-6 font-sans">
+                {modalError.message}
+              </p>
+              <button
+                onClick={() => setModalError(null)}
+                className="w-full h-12 bg-[#2A1F16] text-[#FAF8F5] rounded-full font-bold uppercase tracking-widest text-xs hover:bg-[#1A130E] transition-all duration-300 cursor-pointer"
+              >
+                Okay
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </PageWrapper>
   )
 }

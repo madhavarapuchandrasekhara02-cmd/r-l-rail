@@ -56,22 +56,22 @@ export function middleware(request: NextRequest) {
     "default-src 'self'",
 
     // Scripts: self + Razorpay checkout SDK + Google Analytics/Tag Manager + YouTube API + Cloudflare Insights
-    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://checkout.razorpay.com https://cdn.razorpay.com https://www.googletagmanager.com https://www.google-analytics.com https://www.youtube.com https://s.ytimg.com https://static.cloudflareinsights.com",
+    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://checkout.razorpay.com https://cdn.razorpay.com https://api.razorpay.com https://api.razorpay.in https://www.googletagmanager.com https://www.google-analytics.com https://www.youtube.com https://s.ytimg.com https://static.cloudflareinsights.com",
 
     // Styles: self + inline (required by Next.js) + Google Fonts CSS
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
 
     // Images: self + data URIs + Cloudinary + Razorpay branding + YouTube thumbnails + Transparent Textures
-    "img-src 'self' data: https://res.cloudinary.com https://cdn.razorpay.com https://www.googletagmanager.com https://img.youtube.com https://*.ytimg.com https://www.transparenttextures.com",
+    "img-src 'self' data: https://res.cloudinary.com https://*.razorpay.com https://*.razorpay.in https://www.googletagmanager.com https://img.youtube.com https://*.ytimg.com https://www.transparenttextures.com",
 
     // Fonts: self + data URIs + Google Fonts static files + Perplexity font
     "font-src 'self' data: https://fonts.gstatic.com https://frontend-cdn.perplexity.ai",
 
     // XHR/Fetch: self + Razorpay API + Delhivery API + Google Analytics + Postal Pincode API + Cloudflare Insights
-    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com https://staging-express.delhivery.com https://track.delhivery.com https://www.google-analytics.com https://www.googletagmanager.com https://api.postalpincode.in https://cloudflareinsights.com https://static.cloudflareinsights.com",
+    "connect-src 'self' https://*.razorpay.com https://*.razorpay.in https://staging-express.delhivery.com https://track.delhivery.com https://www.google-analytics.com https://www.googletagmanager.com https://api.postalpincode.in https://cloudflareinsights.com https://static.cloudflareinsights.com",
 
     // Frames: Razorpay checkout modal + YouTube embedded videos
-    "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://www.youtube.com",
+    "frame-src 'self' https://*.razorpay.com https://*.razorpay.in https://www.youtube.com",
 
     // Block all object/embed/base/form targets not explicitly needed
     "object-src 'none'",
