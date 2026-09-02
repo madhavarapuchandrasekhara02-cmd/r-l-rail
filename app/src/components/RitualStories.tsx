@@ -115,15 +115,18 @@ function RitualStoryCard({
           events: {
             onReady: (event: any) => {
               if (mounted) {
-                event.target.unMute();
-                event.target.setVolume(100);
                 event.target.playVideo();
+                setIsVideoLoaded(true);
+                // Delay unmute to let video frames buffer and sync with audio
+                setTimeout(() => {
+                  if (mounted && playerRef.current) {
+                    event.target.unMute();
+                    event.target.setVolume(100);
+                  }
+                }, 500);
               }
             },
             onStateChange: (event: any) => {
-              if (event.data === window.YT.PlayerState.PLAYING) {
-                setIsVideoLoaded(true);
-              }
               if (event.data === window.YT.PlayerState.ENDED) {
                 event.target.playVideo();
               }
