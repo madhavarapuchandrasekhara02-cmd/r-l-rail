@@ -26,7 +26,7 @@ import 'swiper/css/navigation';
  */
 
 const YOUTUBE_SHORT_IDS = [
-  "RM485oUuOhg",
+  "jkRwndtIiB8",
   "xQknAlRnaM4",
   "5WZoRVINXW4",
   "CGrm1Iu6Otw",
@@ -205,6 +205,17 @@ function RitualStoryCard({
             src={`https://img.youtube.com/vi/${id}/hqdefault.jpg`}
             alt="Ritual Story Thumbnail"
             className="w-full h-full object-cover grayscale-[20%] transition-all duration-700 scale-[1.10] group-hover:scale-115"
+            loading="lazy"
+            onError={(e) => {
+              const target = e.target as HTMLImageElement;
+              if (target.src.includes('hqdefault')) {
+                target.src = `https://img.youtube.com/vi/${id}/mqdefault.jpg`;
+              } else if (target.src.includes('mqdefault')) {
+                target.src = `https://img.youtube.com/vi/${id}/default.jpg`;
+              } else {
+                target.src = '/roots-logo.png';
+              }
+            }}
           />
         </div>
 

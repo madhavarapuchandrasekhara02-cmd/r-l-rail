@@ -62,7 +62,7 @@ export function middleware(request: NextRequest) {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
 
     // Images: self + data URIs + Cloudinary + Razorpay branding + YouTube thumbnails + Transparent Textures
-    "img-src 'self' data: https://res.cloudinary.com https://*.razorpay.com https://*.razorpay.in https://www.googletagmanager.com https://img.youtube.com https://*.ytimg.com https://www.transparenttextures.com",
+    "img-src 'self' data: blob: https://res.cloudinary.com https://*.razorpay.com https://*.razorpay.in https://www.googletagmanager.com https://img.youtube.com https://*.ytimg.com https://www.transparenttextures.com",
 
     // Fonts: self + data URIs + Google Fonts static files + Perplexity font
     "font-src 'self' data: https://fonts.gstatic.com https://frontend-cdn.perplexity.ai",
@@ -77,6 +77,7 @@ export function middleware(request: NextRequest) {
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
+    "upgrade-insecure-requests",
   ].join('; ');
 
   response.headers.set('Content-Security-Policy', cspDirectives);

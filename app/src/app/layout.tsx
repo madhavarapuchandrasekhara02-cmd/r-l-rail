@@ -220,14 +220,23 @@ export default function RootLayout({
         <SchemaOrg schema={buildSiteNavigationSchema()} />
         <SchemaOrg schema={buildLocalBusinessSchema()} />
 
-        {/* ── Google Analytics 4 (async, deferred — minimal JS overhead) ── */}
+      </head>
+      <body suppressHydrationWarning style={{ backgroundColor: "#F3E9D7" }}>
+        <TRPCProvider>
+          {children}
+          <Toaster position="top-right" richColors />
+          <WhatsAppButton />
+          <ChatruvedaBadge />
+        </TRPCProvider>
         {process.env.NEXT_PUBLIC_GA4_ID && (
           <>
-            <script
-              async
+            <Script
+              strategy="afterInteractive"
               src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA4_ID}`}
             />
-            <script
+            <Script
+              id="gtag-init"
+              strategy="afterInteractive"
               dangerouslySetInnerHTML={{
                 __html: `
                   window.dataLayer = window.dataLayer || [];
@@ -243,15 +252,6 @@ export default function RootLayout({
             />
           </>
         )}
-      </head>
-      <body suppressHydrationWarning style={{ backgroundColor: "#F3E9D7" }}>
-        <TRPCProvider>
-          {children}
-          <Toaster position="top-right" richColors />
-          <WhatsAppButton />
-          <ChatruvedaBadge />
-        </TRPCProvider>
-        <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
       </body>
     </html>
   );
