@@ -117,8 +117,13 @@ function RitualStoryCard({
               if (mounted) {
                 event.target.playVideo();
                 setIsVideoLoaded(true);
-                event.target.unMute();
-                event.target.setVolume(100);
+                // Delay unmute to let video frames buffer and sync with audio
+                setTimeout(() => {
+                  if (mounted && playerRef.current) {
+                    event.target.unMute();
+                    event.target.setVolume(100);
+                  }
+                }, 500);
               }
             },
             onStateChange: (event: any) => {
@@ -254,10 +259,11 @@ function RitualStoryCard({
           >
             <div 
               ref={videoRef}
-              className="absolute inset-0 w-full h-full border-0 scale-[1.35] pointer-events-none select-none"
+              className="absolute inset-0 w-full h-full border-0 scale-[1.15] pointer-events-none select-none"
               style={{ 
-                clipPath: 'inset(10px 10px 10px 10px)',
-                filter: 'contrast(1.02) brightness(1.02)',
+                clipPath: 'inset(4px 4px 4px 4px)',
+                willChange: 'transform',
+                transform: 'translateZ(0) scale(1.15)',
               }}
             />
             <div className="absolute inset-0 z-40 bg-transparent" />
