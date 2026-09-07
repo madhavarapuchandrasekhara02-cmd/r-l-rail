@@ -187,7 +187,7 @@ function RitualStoryCard({
       suppressHydrationWarning
       className={`ritual-story-card relative overflow-hidden rounded-[32px] bg-[#2D241A] shadow-[0_12px_24px_rgba(74,53,37,0.08)] border border-[#E5C492]/20 group cursor-pointer z-10 transition-all duration-500 
         ${isMobile ? 'h-[380px] sm:h-[420px] w-full mx-auto' : 'aspect-[9/16] w-full'}
-        ${isMobile && !isActive ? 'opacity-100 scale-90 blur-[1px]' : 'opacity-100 scale-100 blur-0'}
+        ${isMobile && !isActive ? 'opacity-100 scale-90' : 'opacity-100 scale-100'}
       `}
       initial={isMobile ? { opacity: 0, y: 30 } : { opacity: 0, y: 40 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -274,7 +274,7 @@ function RitualStoryCard({
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.8 }}
-                  className="absolute inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-[2px]"
+                  className="absolute inset-0 z-50 flex items-center justify-center bg-black/10"
                 >
                   <div className="w-16 h-16 rounded-full bg-white/20 border border-white/30 flex items-center justify-center">
                     <Play size={24} fill="white" color="white" className="ml-1" />
@@ -286,7 +286,7 @@ function RitualStoryCard({
         )}
 
         {isMobile && !hasUserClicked && (
-          <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/5 backdrop-blur-[1px]">
+          <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/5">
             <motion.div 
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
