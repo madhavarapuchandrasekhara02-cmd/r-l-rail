@@ -132,8 +132,8 @@ export default function About() {
                   <div className="pt-1">
                     <h4 className="font-bold text-[#4A3525] uppercase tracking-widest text-[10px] md:text-xs mb-1.5">Contact</h4>
                     <p className="text-[#8B7355] leading-relaxed text-sm md:text-base">
-                      <a href="tel:+919573826186" className="hover:text-[#B37943] transition-colors">+91 95738 26186</a><br />
-                      <a href="mailto:support@rootsandleaves.co" className="hover:text-[#B37943] transition-colors">support@rootsandleaves.co</a>
+                      <a href="tel:+916301204845" className="hover:text-[#B37943] transition-colors">+91 63012 04845</a><br />
+                      <a href="mailto:rootsandleaves2@gmail.com" className="hover:text-[#B37943] transition-colors">rootsandleaves2@gmail.com</a>
                     </p>
                   </div>
                 </div>
@@ -147,7 +147,7 @@ export default function About() {
               className="w-full h-[400px] md:h-[550px] rounded-[2rem] overflow-hidden border border-[#E5C492]/30 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative group bg-[#FAF9F6]"
             >
               <iframe 
-                src="https://www.google.com/maps?q=10-1-62,+Chaitanya+Nagar,+Gajuwaka,+Andhra+Pradesh+530026&output=embed" 
+                src="https://maps.google.com/maps?q=10-1-62,+Chaitanya+Nagar,+Gajuwaka,+Andhra+Pradesh+530026&t=&z=15&ie=UTF8&iwloc=&output=embed" 
                 width="100%" 
                 height="100%" 
                 style={{ border: 0 }} 
