@@ -105,6 +105,16 @@ export const productRouter = createRouter({
       return { success: true }
     }),
 
+  toggleStock: adminMutation
+    .input(z.object({ id: z.string().uuid(), isOutOfStock: z.boolean() }))
+    .mutation(async ({ input }) => {
+      await db.query(
+        'UPDATE products SET is_out_of_stock = $1, updated_at = NOW() WHERE id = $2',
+        [input.isOutOfStock, input.id]
+      )
+      return { success: true }
+    }),
+
   delete: adminMutation
     .input(z.object({ id: z.string().uuid() }))
     .mutation(async ({ input }) => {

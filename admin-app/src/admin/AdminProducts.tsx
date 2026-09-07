@@ -64,6 +64,7 @@ export default function AdminProducts() {
   const deleteProductMutation = trpc.product.delete.useMutation()
   const deleteVariantMutation = trpc.product.deleteVariant.useMutation()
   const getNextSkuMutation = trpc.product.getNextSku.useMutation()
+  const toggleStockMutation = trpc.product.toggleStock.useMutation()
 
   useEffect(() => {
     fetchProducts()
@@ -84,6 +85,26 @@ export default function AdminProducts() {
       toast.error('Failed to load products list from catalog.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function handleToggleStock(id: string, currentStatus: boolean) {
+    try {
+      const newStatus = !currentStatus;
+      // Optimistic update
+      setProducts(prev => prev.map(p => p.id === id ? { ...p, is_out_of_stock: newStatus } : p));
+      
+      await toggleStockMutation.mutateAsync({ id, isOutOfStock: newStatus });
+      
+      if (newStatus) {
+        toast.success('Product marked as Out of Stock');
+      } else {
+        toast.success('Product is now In Stock');
+      }
+    } catch (err) {
+      // Revert optimistic update
+      setProducts(prev => prev.map(p => p.id === id ? { ...p, is_out_of_stock: currentStatus } : p));
+      toast.error('Failed to update stock status');
     }
   }
 
@@ -574,9 +595,20 @@ export default function AdminProducts() {
               <div className="p-5">
                 <h3 className="text-lg font-serif text-[#4A3525] mb-1.5 truncate group-hover:text-[#B37943] transition-colors">{product.name}</h3>
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-[#B37943]">
-                    {product.product_variants?.length || 0} Variants
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <p className="text-xs font-semibold text-[#B37943]">
+                      {product.product_variants?.length || 0} Variants
+                    </p>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleToggleStock(product.id, product.is_out_of_stock); }}
+                      title={product.is_out_of_stock ? "Mark as In Stock" : "Mark as Out of Stock"}
+                      className={`relative inline-flex h-[18px] w-8 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none shadow-sm ${product.is_out_of_stock ? 'bg-red-500 hover:bg-red-600' : 'bg-[#E5C492] hover:bg-[#D5B482]'}`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${product.is_out_of_stock ? 'translate-x-3.5' : 'translate-x-0'}`}
+                      />
+                    </button>
+                  </div>
                   <p className="text-base font-serif text-[#4A3525]">
                     ₹{product.product_variants?.[0]?.price || '—'}
                   </p>
