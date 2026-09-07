@@ -70,8 +70,8 @@ export function middleware(request: NextRequest) {
     // XHR/Fetch: self + Razorpay API + Delhivery API + Google Analytics + Postal Pincode API + Cloudflare Insights
     "connect-src 'self' https://*.razorpay.com https://*.razorpay.in https://staging-express.delhivery.com https://track.delhivery.com https://www.google-analytics.com https://www.googletagmanager.com https://api.postalpincode.in https://cloudflareinsights.com https://static.cloudflareinsights.com",
 
-    // Frames: Razorpay checkout modal + YouTube embedded videos
-    "frame-src 'self' https://*.razorpay.com https://*.razorpay.in https://www.youtube.com",
+    // Frames: Razorpay checkout modal + YouTube embedded videos + Google Maps embed
+    "frame-src 'self' https://*.razorpay.com https://*.razorpay.in https://www.youtube.com https://maps.google.com https://www.google.com https://maps.googleapis.com",
 
     // Block all object/embed/base/form targets not explicitly needed
     "object-src 'none'",
