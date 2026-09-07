@@ -150,7 +150,8 @@ export const orderRouter = createRouter({
         const outOfStockItems = dbVariants.filter(v => v.is_out_of_stock === true)
         if (outOfStockItems.length > 0) {
           const names = [...new Set(outOfStockItems.map(v => v.product_name))].join(', ')
-          throw new Error(`The following products are currently out of stock: ${names}`)
+          const variantIds = outOfStockItems.map(v => v.id).join(',')
+          throw new Error(`OUT_OF_STOCK:${variantIds}:${names}`)
         }
 
         // 2. Perform Stock Check & Calculate Decimal-Rounded Taxes (CGST/SGST/IGST)

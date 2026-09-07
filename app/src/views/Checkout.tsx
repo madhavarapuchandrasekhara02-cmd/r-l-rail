@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useRouter } from 'next/navigation'
 import { ShoppingBag, ChevronRight, ChevronDown, MapPin, Truck, CreditCard, ShieldCheck, CheckCircle2, ArrowLeft, ArrowRight, Minus, Plus, Trash2, AlertCircle } from 'lucide-react'
 import { useCart } from '@/lib/store'
 import PageWrapper from '@/components/PageWrapper'
@@ -25,6 +26,7 @@ const INDIAN_STATES = [
 ]
 
 export default function Checkout() {
+  const router = useRouter()
   const { items, getTotal, clearCart, updateQuantity, removeItem } = useCart()
   const [step, setStep] = useState(1) // 1: Shipping, 2: Payment, 3: Success
   const [loading, setLoading] = useState(false)
@@ -42,7 +44,7 @@ export default function Checkout() {
   })
   const [browserConfirmed, setBrowserConfirmed] = useState(false)
   const [stateDropdownOpen, setStateDropdownOpen] = useState(false)
-  const [modalError, setModalError] = useState<{ title: string; message: string } | null>(null)
+  const [modalError, setModalError] = useState<{ title: string; message: string; isOutOfStockError?: boolean; outOfStockVariantIds?: string[] } | null>(null)
 
   // tRPC mutations for payment and secure order creation
   const initiateMutation = trpc.payment.initiate.useMutation()
@@ -296,9 +298,24 @@ export default function Checkout() {
       rzp.open()
     } catch (err: any) {
       console.error('Order/Payment error:', err)
+      
+      let message = err.message || 'Failed to place order. Please try again.'
+      let outOfStockIds: string[] = []
+      
+      if (message.includes('OUT_OF_STOCK:')) {
+        const parts = message.split(':')
+        if (parts.length >= 3) {
+          outOfStockIds = parts[1].split(',')
+          const names = parts.slice(2).join(':')
+          message = `The following products are currently out of stock and will be removed from your cart: ${names}`
+        }
+      }
+
       setModalError({
         title: "Order Process Failed",
-        message: err.message || 'Failed to place order. Please try again.'
+        message: message,
+        isOutOfStockError: outOfStockIds.length > 0,
+        outOfStockVariantIds: outOfStockIds
       })
       setLoading(false)
     }
@@ -674,7 +691,15 @@ export default function Checkout() {
               </p>
               <button
                 type="button"
-                onClick={() => setModalError(null)}
+                onClick={() => {
+                  if (modalError.isOutOfStockError && modalError.outOfStockVariantIds) {
+                    modalError.outOfStockVariantIds.forEach(id => removeItem(id))
+                    setModalError(null)
+                    router.push('/')
+                  } else {
+                    setModalError(null)
+                  }
+                }}
                 className="w-full h-12 bg-[#2A1F16] text-[#FAF8F5] rounded-full font-bold uppercase tracking-widest text-xs hover:bg-[#1A130E] transition-all duration-300 cursor-pointer"
               >
                 Okay
