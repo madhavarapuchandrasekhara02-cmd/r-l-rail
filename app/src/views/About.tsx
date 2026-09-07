@@ -147,7 +147,7 @@ export default function About() {
               className="w-full h-[400px] md:h-[550px] rounded-[2rem] overflow-hidden border border-[#E5C492]/30 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative group bg-[#FAF9F6]"
             >
               <iframe 
-                src="https://maps.google.com/maps?q=10-1-62,+Chaitanya+Nagar,+Gajuwaka,+Andhra+Pradesh+530026&t=&z=15&ie=UTF8&iwloc=&output=embed" 
+                src="https://maps.google.com/maps?width=100%25&height=600&hl=en&q=10-1-62,%20Chaitanya%20Nagar,%20Gajuwaka,%20Andhra%20Pradesh%20530026+(Roots%20%26%20Leaves)&t=&z=15&ie=UTF8&iwloc=B&output=embed" 
                 width="100%" 
                 height="100%" 
                 style={{ border: 0 }} 
