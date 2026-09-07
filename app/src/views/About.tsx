@@ -87,7 +87,7 @@ export default function About() {
             <h2 className="text-2xl md:text-5xl text-[#4A3525] mt-6 font-serif italic">Our Location</h2>
           </div>
           
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+          <div className="flex flex-col-reverse lg:grid lg:grid-cols-2 gap-10 lg:gap-16 lg:items-stretch">
             {/* Store Information */}
             <motion.div 
               {...fadeUp}
@@ -144,7 +144,7 @@ export default function About() {
             <motion.div 
               {...fadeUp}
               transition={{ delay: 0.2 }}
-              className="w-full h-[400px] md:h-[550px] rounded-[2rem] overflow-hidden border border-[#E5C492]/30 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative group bg-[#FAF9F6]"
+              className="w-full h-[300px] lg:h-auto rounded-[2rem] overflow-hidden border border-[#E5C492]/30 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative group bg-[#FAF9F6] min-h-[250px]"
             >
               <iframe 
                 src="https://maps.google.com/maps?width=100%25&height=600&hl=en&q=10-1-62,%20Chaitanya%20Nagar,%20Gajuwaka,%20Andhra%20Pradesh%20530026+(Roots%20%26%20Leaves)&t=&z=15&ie=UTF8&iwloc=B&output=embed" 
