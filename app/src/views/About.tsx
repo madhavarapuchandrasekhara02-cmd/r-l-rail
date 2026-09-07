@@ -1,7 +1,7 @@
 "use client";
 import React from 'react'
 import { motion } from 'framer-motion'
-import { Droplets, Heart, ShieldCheck, Sparkles, Leaf, Wind } from 'lucide-react'
+import { Droplets, Heart, ShieldCheck, Sparkles, Leaf, Wind, MapPin, Clock, Phone } from 'lucide-react'
 import PageWrapper from '@/components/PageWrapper'
 
 const luxuryEase = [0.22, 1, 0.36, 1] as const
@@ -79,36 +79,84 @@ export default function About() {
         </div>
       </section>
 
-      {/* ═══ PILLARS OF THE HOUSE ═══ */}
+      {/* ═══ OUR SANCTUARY ═══ */}
       <section className="luxury-section bg-[#FDFBF7]/50 backdrop-blur-sm">
         <div className="luxury-container">
-          <div className="text-center mb-12 md:mb-24">
-            <span className="label-luxury-small">The Foundation</span>
-            <h2 className="text-2xl md:text-5xl text-[#4A3525] mt-6 font-serif italic">Sacred Principles</h2>
+          <div className="text-center mb-12 md:mb-16">
+            <span className="label-luxury-small">Visit Our Sanctuary</span>
+            <h2 className="text-2xl md:text-5xl text-[#4A3525] mt-6 font-serif italic">Our Location</h2>
           </div>
           
-          <div className="grid grid-cols-3 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-8 md:gap-12">
-            {[
-              { icon: Droplets, title: 'Botanical Purity', desc: 'Every formulation uses old, natural extracts.' },
-              { icon: Heart, title: 'Conscious Intent', desc: 'Small-batch preparation with ancestral reverence.' },
-              { icon: ShieldCheck, title: 'Ancient Wisdom', desc: 'Preserving forgotten secrets for every home.' },
-              { icon: Wind, title: 'Pure Air & Soil', desc: 'Sourcing from pristine Indian lands at peak potency.' },
-              { icon: Sparkles, title: 'Sacred Ritual', desc: 'Transforming daily care into a moment of healing.' },
-              { icon: Leaf, title: 'Earth Heritage', desc: 'Sustainable rituals that honor woman and soil.' }
-            ].map((pillar, i) => (
-              <motion.div 
-                key={i} 
-                {...fadeUp} 
-                transition={{ delay: i * 0.1, duration: 0.8, ease: luxuryEase }}
-                className="p-3 md:p-10 rounded-[16px] md:rounded-[36px] bg-white/40 border border-[#E5C492]/20 hover:border-[#B37943]/40 transition-all duration-500 group text-center"
-              >
-                <div className="w-8 h-8 md:w-16 md:h-16 rounded-full bg-[#FDFBF7] shadow-sm flex items-center justify-center mx-auto mb-2 md:mb-8 group-hover:scale-110 transition-transform duration-500">
-                  <pillar.icon className="w-4 h-4 md:w-7 md:h-7 text-[#B37943]" />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+            {/* Store Information */}
+            <motion.div 
+              {...fadeUp}
+              className="bg-white/60 p-8 md:p-12 rounded-[2rem] border border-[#E5C492]/30 shadow-sm relative overflow-hidden"
+            >
+              {/* Decorative Accent */}
+              <div className="absolute top-0 right-0 w-32 h-32 bg-[#E5C492]/10 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2" />
+              
+              <h3 className="text-3xl font-serif text-[#4A3525] mb-8 italic">Roots & Leaves</h3>
+              
+              <div className="space-y-8">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-full bg-[#FAF9F6] flex items-center justify-center shrink-0 border border-[#E5C492]/20 shadow-sm">
+                    <MapPin className="w-5 h-5 text-[#B37943]" />
+                  </div>
+                  <div className="pt-1">
+                    <h4 className="font-bold text-[#4A3525] uppercase tracking-widest text-[10px] md:text-xs mb-1.5">Store Address</h4>
+                    <p className="text-[#8B7355] leading-relaxed text-sm md:text-base">
+                      10-1-62, Chaitanya Nagar,<br />
+                      Gajuwaka, Andhra Pradesh 530026
+                    </p>
+                  </div>
                 </div>
-                <h3 className="text-[8px] md:text-2xl text-[#4A3525] font-serif mb-0 md:mb-4 italic line-clamp-2 md:line-clamp-none leading-tight">{pillar.title}</h3>
-                <p className="hidden md:block text-[#8B7355] text-sm leading-relaxed font-sans tracking-wide">{pillar.desc}</p>
-              </motion.div>
-            ))}
+
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-full bg-[#FAF9F6] flex items-center justify-center shrink-0 border border-[#E5C492]/20 shadow-sm">
+                    <Clock className="w-5 h-5 text-[#B37943]" />
+                  </div>
+                  <div className="pt-1">
+                    <h4 className="font-bold text-[#4A3525] uppercase tracking-widest text-[10px] md:text-xs mb-1.5">Opening Hours</h4>
+                    <p className="text-[#8B7355] leading-relaxed text-sm md:text-base">
+                      Monday - Saturday: 10:00 AM - 8:00 PM<br />
+                      Sunday: Closed
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-full bg-[#FAF9F6] flex items-center justify-center shrink-0 border border-[#E5C492]/20 shadow-sm">
+                    <Phone className="w-5 h-5 text-[#B37943]" />
+                  </div>
+                  <div className="pt-1">
+                    <h4 className="font-bold text-[#4A3525] uppercase tracking-widest text-[10px] md:text-xs mb-1.5">Contact</h4>
+                    <p className="text-[#8B7355] leading-relaxed text-sm md:text-base">
+                      <a href="tel:+919573826186" className="hover:text-[#B37943] transition-colors">+91 95738 26186</a><br />
+                      <a href="mailto:support@rootsandleaves.co" className="hover:text-[#B37943] transition-colors">support@rootsandleaves.co</a>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Google Map */}
+            <motion.div 
+              {...fadeUp}
+              transition={{ delay: 0.2 }}
+              className="w-full h-[400px] md:h-[550px] rounded-[2rem] overflow-hidden border border-[#E5C492]/30 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative group bg-[#FAF9F6]"
+            >
+              <iframe 
+                src="https://www.google.com/maps?q=10-1-62,+Chaitanya+Nagar,+Gajuwaka,+Andhra+Pradesh+530026&output=embed" 
+                width="100%" 
+                height="100%" 
+                style={{ border: 0 }} 
+                allowFullScreen={true} 
+                loading="lazy" 
+                referrerPolicy="no-referrer-when-downgrade"
+                className="grayscale-[25%] contrast-[95%] opacity-90 group-hover:grayscale-0 group-hover:contrast-100 group-hover:opacity-100 transition-all duration-700"
+              ></iframe>
+            </motion.div>
           </div>
         </div>
       </section>
