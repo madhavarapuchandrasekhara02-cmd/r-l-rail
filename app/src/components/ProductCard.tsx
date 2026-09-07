@@ -142,7 +142,7 @@ export default function ProductCard({ id, name, slug, category, images, minPrice
 
         <div className="mt-auto h-9 md:h-12 relative">
           {isOutOfStock ? (
-            <div className="absolute inset-0 w-full flex items-center justify-center gap-2 bg-[#C4B5A3] text-[#FAF9F6] text-[10px] md:text-xs font-bold rounded-xl uppercase tracking-widest cursor-not-allowed opacity-70">
+            <div className="absolute inset-0 w-full flex items-center justify-center gap-2 bg-red-600 text-white text-[10px] md:text-xs font-bold rounded-xl uppercase tracking-widest cursor-not-allowed">
               Out of Stock
             </div>
           ) : (

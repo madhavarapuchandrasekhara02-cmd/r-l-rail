@@ -209,11 +209,11 @@ export default function ProductDetail({ initialProduct }: { initialProduct?: any
             </div>
 
             <div className="fixed bottom-0 left-0 right-0 z-40 bg-[#FAF9F6]/95 backdrop-blur-md border-t border-[#E5C492]/25 p-4 pb-[calc(12px+env(safe-area-inset-bottom))] flex gap-3 lg:static lg:bg-transparent lg:border-t-0 lg:p-0">
-              <button onClick={isOutOfStock ? undefined : handleAddToCart} disabled={isOutOfStock} className={`flex-1 px-6 h-12 lg:h-14 rounded-full text-xs lg:text-sm font-bold uppercase tracking-widest flex items-center justify-center gap-3 transition-all duration-300 ${isOutOfStock ? 'bg-[#C4B5A3] text-[#FAF9F6] cursor-not-allowed opacity-70' : added ? 'bg-[#4A3525] text-[#FAF9F6] shadow-xl cursor-pointer' : 'bg-[#B37943] text-[#FAF9F6] hover:bg-[#96612F] shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer'}`}>
+              <button onClick={isOutOfStock ? undefined : handleAddToCart} disabled={isOutOfStock} className={`flex-1 px-6 h-12 lg:h-14 rounded-full text-xs lg:text-sm font-bold uppercase tracking-widest flex items-center justify-center gap-3 transition-all duration-300 ${isOutOfStock ? 'bg-red-600 text-white cursor-not-allowed' : added ? 'bg-[#4A3525] text-[#FAF9F6] shadow-xl cursor-pointer' : 'bg-[#B37943] text-[#FAF9F6] hover:bg-[#96612F] shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer'}`}>
                 <ShoppingCart className="w-4 h-4 lg:w-5 lg:h-5" />
                 {isOutOfStock ? 'Out of Stock' : added ? 'Added!' : 'Add to Cart'}
               </button>
-              <button onClick={isOutOfStock ? undefined : handleBuyNow} disabled={isOutOfStock} className={`flex-1 px-6 h-12 lg:h-14 rounded-full text-xs lg:text-sm font-bold uppercase tracking-widest flex items-center justify-center transition-all duration-300 ${isOutOfStock ? 'bg-[#C4B5A3] text-[#FAF9F6] cursor-not-allowed opacity-70' : 'bg-[#2D362E] text-[#FAF9F6] hover:bg-[#1A211B] shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer'}`}>
+              <button onClick={isOutOfStock ? undefined : handleBuyNow} disabled={isOutOfStock} className={`flex-1 px-6 h-12 lg:h-14 rounded-full text-xs lg:text-sm font-bold uppercase tracking-widest flex items-center justify-center transition-all duration-300 ${isOutOfStock ? 'bg-red-600 text-white cursor-not-allowed' : 'bg-[#2D362E] text-[#FAF9F6] hover:bg-[#1A211B] shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer'}`}>
                 {isOutOfStock ? 'Out of Stock' : `Buy Now - ₹${((selectedVariant?.price || 0) * quantity)}`}
               </button>
             </div>
