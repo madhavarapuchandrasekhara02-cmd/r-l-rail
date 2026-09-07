@@ -187,7 +187,7 @@ function RitualStoryCard({
       suppressHydrationWarning
       className={`ritual-story-card relative overflow-hidden rounded-[32px] bg-[#2D241A] shadow-[0_12px_24px_rgba(74,53,37,0.08)] border border-[#E5C492]/20 group cursor-pointer z-10 transition-all duration-500 
         ${isMobile ? 'h-[380px] sm:h-[420px] w-full mx-auto' : 'aspect-[9/16] w-full'}
-        ${isMobile && !isActive ? 'opacity-100 scale-90' : 'opacity-100 scale-100'}
+        ${isMobile && !isActive ? 'opacity-100 scale-95' : 'opacity-100 scale-100'}
       `}
       initial={isMobile ? { opacity: 0, y: 30 } : { opacity: 0, y: 40 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -350,14 +350,14 @@ export default function RitualStories() {
         </div>
 
         {/* Tablet & Mobile View: Centered Luxury Carousel with Navigation Arrows */}
-        <div className={`lg:hidden relative px-4 transition-opacity duration-1000 ${isMounted ? 'opacity-100' : 'opacity-0'}`}>
+        <div className={`lg:hidden relative -mx-[18px] transition-opacity duration-1000 ${isMounted ? 'opacity-100' : 'opacity-0'}`}>
           {isMounted && (
             <Swiper
               modules={[Pagination, Navigation]}
               centeredSlides={true}
               initialSlide={1}
-              slidesPerView={1.3}
-              spaceBetween={20}
+              slidesPerView={1.5}
+              spaceBetween={12}
               onSlideChange={(swiper) => setActiveMobileIndex(swiper.activeIndex)}
               navigation={{
                 nextEl: '.swiper-button-next-custom',
