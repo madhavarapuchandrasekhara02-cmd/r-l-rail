@@ -350,7 +350,7 @@ export default function RitualStories() {
         </div>
 
         {/* Tablet & Mobile View: Centered Luxury Carousel with Navigation Arrows */}
-        <div className={`lg:hidden relative -mx-[18px] transition-opacity duration-1000 ${isMounted ? 'opacity-100' : 'opacity-0'}`}>
+        <div className={`lg:hidden w-screen relative left-1/2 -translate-x-1/2 transition-opacity duration-1000 ${isMounted ? 'opacity-100' : 'opacity-0'}`}>
           {isMounted && (
             <Swiper
               modules={[Pagination, Navigation]}
