@@ -11,6 +11,7 @@ export type Product = {
   gst_rate: number
   hsn_code: string
   display_order: number
+  is_out_of_stock: boolean
   created_at: string
   updated_at: string | null
 }

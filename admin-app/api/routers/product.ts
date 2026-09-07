@@ -44,6 +44,7 @@ export const productRouter = createRouter({
         gst_rate: z.number().int().min(0).max(100).default(18),
         hsn_code: z.string().trim().default('33051090'),
         display_order: z.number().int().default(999),
+        is_out_of_stock: z.boolean().default(false),
       })
     )
     .mutation(async ({ input }) => {
@@ -59,17 +60,18 @@ export const productRouter = createRouter({
         input.gst_rate,
         input.hsn_code,
         input.display_order,
+        input.is_out_of_stock,
       ]
 
       if (input.id) {
         const { rows } = await db.query(
-          'UPDATE products SET name = $1, slug = $2, description = $3, ingredients = $4, how_to_use = $5, rating = $6, category = $7, images = $8, gst_rate = $9, hsn_code = $10, display_order = $11, updated_at = NOW() WHERE id = $12 RETURNING id',
+          'UPDATE products SET name = $1, slug = $2, description = $3, ingredients = $4, how_to_use = $5, rating = $6, category = $7, images = $8, gst_rate = $9, hsn_code = $10, display_order = $11, is_out_of_stock = $12, updated_at = NOW() WHERE id = $13 RETURNING id',
           [...productData, input.id]
         )
         return rows[0]
       } else {
         const { rows } = await db.query(
-          'INSERT INTO products (name, slug, description, ingredients, how_to_use, rating, category, images, gst_rate, hsn_code, display_order) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id',
+          'INSERT INTO products (name, slug, description, ingredients, how_to_use, rating, category, images, gst_rate, hsn_code, display_order, is_out_of_stock) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id',
           productData
         )
         return rows[0]

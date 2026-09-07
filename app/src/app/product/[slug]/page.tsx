@@ -190,6 +190,7 @@ export default async function Page({
         reviewCount: 20,
         sku: product.sku || slug,
         ingredients: product.ingredients || undefined,
+        isOutOfStock: product.is_out_of_stock === true,
       })
     : null;
 

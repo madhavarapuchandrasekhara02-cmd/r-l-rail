@@ -20,6 +20,7 @@ type ProductForm = {
   gst_rate: number
   hsn_code: string
   display_order: number
+  is_out_of_stock: boolean
   variants: Array<{ id?: string; size_label: string; price: number; sku: string; stock: number }>
 }
 
@@ -35,6 +36,7 @@ const emptyForm: ProductForm = {
   gst_rate: 18,
   hsn_code: '33051090',
   display_order: 0,
+  is_out_of_stock: false,
   variants: [{ size_label: '', price: 0, sku: '', stock: 0 }],
 }
 
@@ -348,6 +350,7 @@ export default function AdminProducts() {
         gst_rate: form.gst_rate as any,
         hsn_code: form.hsn_code,
         display_order: form.display_order,
+        is_out_of_stock: form.is_out_of_stock,
       })
 
       const productId = productRes.id
@@ -432,6 +435,7 @@ export default function AdminProducts() {
       gst_rate: product.gst_rate ?? 18,
       hsn_code: product.hsn_code ?? '33051090',
       display_order: product.display_order ?? 0,
+      is_out_of_stock: product.is_out_of_stock ?? false,
       variants: product.product_variants?.length
         ? product.product_variants.map((v: any) => ({
           id: v.id,
@@ -559,6 +563,13 @@ export default function AdminProducts() {
                     Ord: {product.display_order ?? 999}
                   </span>
                 </div>
+                {product.is_out_of_stock && (
+                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-10">
+                    <span className="text-[10px] font-bold text-white uppercase tracking-widest bg-red-500 px-3 py-1.5 rounded-lg">
+                      Out of Stock
+                    </span>
+                  </div>
+                )}
               </div>
               <div className="p-5">
                 <h3 className="text-lg font-serif text-[#4A3525] mb-1.5 truncate group-hover:text-[#B37943] transition-colors">{product.name}</h3>
@@ -621,8 +632,10 @@ export default function AdminProducts() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 bg-green-500 rounded-full" />
-                        <span className="text-[10px] font-bold text-[#B37943] uppercase tracking-widest">Active</span>
+                        <div className={`w-1.5 h-1.5 rounded-full ${product.is_out_of_stock ? 'bg-red-500' : 'bg-green-500'}`} />
+                        <span className={`text-[10px] font-bold uppercase tracking-widest ${product.is_out_of_stock ? 'text-red-500' : 'text-[#B37943]'}`}>
+                          {product.is_out_of_stock ? 'Out of Stock' : 'In Stock'}
+                        </span>
                       </div>
                     </td>
                     <td className="px-6 py-4 text-right">
@@ -720,6 +733,22 @@ export default function AdminProducts() {
                           placeholder="e.g. 1"
                         />
                       </div>
+                    </div>
+
+                    <div className="flex items-center justify-between p-4 bg-[#FAF9F6]/50 border border-[#E5C492] rounded-2xl">
+                      <div>
+                        <label className="text-xs font-bold text-[#4A3525] uppercase tracking-widest">Stock Status</label>
+                        <p className="text-[10px] text-[#B37943] mt-0.5">
+                          {form.is_out_of_stock ? 'Product is hidden from purchase' : 'Product is available for purchase'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, is_out_of_stock: !form.is_out_of_stock })}
+                        className={`relative w-14 h-7 rounded-full transition-colors duration-300 cursor-pointer ${form.is_out_of_stock ? 'bg-red-500' : 'bg-green-500'}`}
+                      >
+                        <span className={`absolute top-0.5 w-6 h-6 bg-white rounded-full shadow transition-transform duration-300 ${form.is_out_of_stock ? 'translate-x-7' : 'translate-x-0.5'}`} />
+                      </button>
                     </div>
 
                     <div className="space-y-2">

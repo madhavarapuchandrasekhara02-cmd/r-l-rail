@@ -15,9 +15,10 @@ export type ProductCardProps = {
   minPrice: number
   maxPrice: number
   variants?: any[]
+  isOutOfStock?: boolean
 }
 
-export default function ProductCard({ id, name, slug, category, images, minPrice, maxPrice, variants }: ProductCardProps) {
+export default function ProductCard({ id, name, slug, category, images, minPrice, maxPrice, variants, isOutOfStock }: ProductCardProps) {
   const imageUrl = images && images.length > 0 ? getProductImage(images[0]) : ''
   const { items, addItem, updateQuantity } = useCart()
   
@@ -34,6 +35,7 @@ export default function ProductCard({ id, name, slug, category, images, minPrice
   }, [])
 
   const handleAddToCart = (e: React.MouseEvent) => {
+    if (isOutOfStock) return
     e.preventDefault()
     e.stopPropagation()
     if (!selectedVariant) return
@@ -99,6 +101,11 @@ export default function ProductCard({ id, name, slug, category, images, minPrice
             No Image
           </div>
         )}
+        {isOutOfStock && (
+          <div className="absolute inset-0 bg-black/30 flex items-center justify-center z-10">
+            <span className="text-[10px] font-bold text-white uppercase tracking-[0.2em]">Sold Out</span>
+          </div>
+        )}
         {/* Removed Category Label to prioritize visual clarity as requested */}
       </Link>
       
@@ -116,7 +123,7 @@ export default function ProductCard({ id, name, slug, category, images, minPrice
         </div>
 
         {variants && variants.length > 0 && (
-          <div className="mb-3 flex flex-wrap gap-1 md:gap-2">
+          <div className={`mb-3 flex flex-wrap gap-1 md:gap-2 ${isOutOfStock ? 'pointer-events-none opacity-50' : ''}`}>
             {variants.map((v) => (
               <button
                 key={v.id}
@@ -134,44 +141,50 @@ export default function ProductCard({ id, name, slug, category, images, minPrice
         )}
 
         <div className="mt-auto h-9 md:h-12 relative">
-          <AnimatePresence mode="wait">
-            {quantity === 0 ? (
-              <motion.button
-                key="add-to-cart"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                onClick={handleAddToCart}
-                className="absolute inset-0 w-full flex items-center justify-center gap-2 bg-[#B37943] text-[#FAF9F6] text-[10px] md:text-xs font-bold rounded-xl hover:bg-[#96612F] transition-all duration-300 uppercase tracking-widest shadow-[var(--shadow-cta)] hover:shadow-[var(--shadow-cta-hover)] hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
-              >
-                <ShoppingCart className="w-3 h-3 md:w-4 md:h-4" /> Add to Cart
-              </motion.button>
-            ) : (
-              <motion.div
-                key="qty-controls"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="absolute inset-0 flex items-center justify-between bg-[#F0E6D9] rounded-xl p-1 md:p-1.5 border border-[#B37943]"
-              >
-                <button
-                  onClick={(e) => handleUpdateQty(e, quantity - 1)}
-                  className="w-7 h-7 md:w-9 md:h-9 flex items-center justify-center bg-[#FAF9F6] text-[#4A3525] rounded-lg shadow-sm hover:bg-[#E5C492]/30 transition-colors duration-200 cursor-pointer"
+          {isOutOfStock ? (
+            <div className="absolute inset-0 w-full flex items-center justify-center gap-2 bg-[#C4B5A3] text-[#FAF9F6] text-[10px] md:text-xs font-bold rounded-xl uppercase tracking-widest cursor-not-allowed opacity-70">
+              Out of Stock
+            </div>
+          ) : (
+            <AnimatePresence mode="wait">
+              {quantity === 0 ? (
+                <motion.button
+                  key="add-to-cart"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  onClick={handleAddToCart}
+                  className="absolute inset-0 w-full flex items-center justify-center gap-2 bg-[#B37943] text-[#FAF9F6] text-[10px] md:text-xs font-bold rounded-xl hover:bg-[#96612F] transition-all duration-300 uppercase tracking-widest shadow-[var(--shadow-cta)] hover:shadow-[var(--shadow-cta-hover)] hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
                 >
-                  <Minus className="w-3 h-3 md:w-4 md:h-4" />
-                </button>
-                <span className="text-xs md:text-sm font-bold text-[#4A3525]">{quantity}</span>
-                <button
-                  onClick={(e) => handleUpdateQty(e, quantity + 1)}
-                  className="w-7 h-7 md:w-9 md:h-9 flex items-center justify-center bg-[#FAF9F6] text-[#4A3525] rounded-lg shadow-sm hover:bg-[#E5C492]/30 transition-colors duration-200 cursor-pointer"
+                  <ShoppingCart className="w-3 h-3 md:w-4 md:h-4" /> Add to Cart
+                </motion.button>
+              ) : (
+                <motion.div
+                  key="qty-controls"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="absolute inset-0 flex items-center justify-between bg-[#F0E6D9] rounded-xl p-1 md:p-1.5 border border-[#B37943]"
                 >
-                  <Plus className="w-3 h-3 md:w-4 md:h-4" />
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                  <button
+                    onClick={(e) => handleUpdateQty(e, quantity - 1)}
+                    className="w-7 h-7 md:w-9 md:h-9 flex items-center justify-center bg-[#FAF9F6] text-[#4A3525] rounded-lg shadow-sm hover:bg-[#E5C492]/30 transition-colors duration-200 cursor-pointer"
+                  >
+                    <Minus className="w-3 h-3 md:w-4 md:h-4" />
+                  </button>
+                  <span className="text-xs md:text-sm font-bold text-[#4A3525]">{quantity}</span>
+                  <button
+                    onClick={(e) => handleUpdateQty(e, quantity + 1)}
+                    className="w-7 h-7 md:w-9 md:h-9 flex items-center justify-center bg-[#FAF9F6] text-[#4A3525] rounded-lg shadow-sm hover:bg-[#E5C492]/30 transition-colors duration-200 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3 md:w-4 md:h-4" />
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          )}
         </div>
       </div>
     </div>

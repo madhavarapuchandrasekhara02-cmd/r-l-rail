@@ -150,6 +150,7 @@ export default function Shop() {
                     minPrice={Math.min(...product.variants.map((v) => v.price))}
                     maxPrice={Math.max(...product.variants.map((v) => v.price))}
                     variants={product.variants}
+                    isOutOfStock={(product as any).is_out_of_stock === true}
                   />
                 </motion.div>
               ))}

@@ -361,6 +361,7 @@ export function buildProductSchema({
   reviewCount,
   sku,
   ingredients,
+  isOutOfStock,
 }: {
   name: string;
   description: string;
@@ -372,6 +373,7 @@ export function buildProductSchema({
   reviewCount?: number;
   sku?: string;
   ingredients?: string;
+  isOutOfStock?: boolean;
 }) {
   return {
     "@context": "https://schema.org",
@@ -418,7 +420,7 @@ export function buildProductSchema({
       lowPrice: minPrice,
       highPrice: maxPrice,
       offerCount: 1,
-      availability: "https://schema.org/InStock",
+      availability: isOutOfStock ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
       seller: {
         "@type": "Organization",
         name: BRAND.name,

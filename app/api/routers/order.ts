@@ -138,12 +138,19 @@ export const orderRouter = createRouter({
         // 1. Resolve master product prices and details from database (Prevents price injection!)
         const variantIds = input.items.map(i => i.variantId)
         const { rows: dbVariants } = await db.query(
-          'SELECT pv.*, p.name as product_name, p.gst_rate, p.hsn_code FROM product_variants pv JOIN products p ON pv.product_id = p.id WHERE pv.id = ANY($1)',
+          'SELECT pv.*, p.name as product_name, p.gst_rate, p.hsn_code, p.is_out_of_stock FROM product_variants pv JOIN products p ON pv.product_id = p.id WHERE pv.id = ANY($1)',
           [variantIds]
         )
 
         if (!dbVariants || dbVariants.length !== input.items.length) {
           throw new Error('Some product variants were not found in master catalog')
+        }
+
+        // Check for out-of-stock products
+        const outOfStockItems = dbVariants.filter(v => v.is_out_of_stock === true)
+        if (outOfStockItems.length > 0) {
+          const names = [...new Set(outOfStockItems.map(v => v.product_name))].join(', ')
+          throw new Error(`The following products are currently out of stock: ${names}`)
         }
 
         // 2. Perform Stock Check & Calculate Decimal-Rounded Taxes (CGST/SGST/IGST)

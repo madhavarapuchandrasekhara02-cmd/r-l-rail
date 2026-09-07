@@ -227,7 +227,7 @@ export default function Home() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-8">
               {featuredProducts.map((product, idx) => (
                 <motion.div key={product.id} {...stagger(idx * 0.05)}>
-                  <ProductCard id={product.id} name={product.name} slug={product.slug} category={product.category} images={product.images} minPrice={Math.min(...product.variants.map((v) => v.price))} maxPrice={Math.max(...product.variants.map((v) => v.price))} variants={product.variants} />
+                  <ProductCard id={product.id} name={product.name} slug={product.slug} category={product.category} images={product.images} minPrice={Math.min(...product.variants.map((v) => v.price))} maxPrice={Math.max(...product.variants.map((v) => v.price))} variants={product.variants} isOutOfStock={(product as any).is_out_of_stock === true} />
                 </motion.div>
               ))}
             </div>
