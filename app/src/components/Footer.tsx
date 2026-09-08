@@ -81,7 +81,7 @@ export default function Footer() {
         {/* TOP AREA: Logo & Tagline */}
         <div className="flex flex-col items-center text-center mb-6">
           <img
-            src="/roots-logo.png"
+            src="/roots-logo.webp"
             alt="Roots & Leaves — South India's Premium Herbal Hair Wellness Brand"
             className="h-10 md:h-12 w-auto object-contain brightness-0 invert opacity-90 mb-4 animate-fade-in"
           />

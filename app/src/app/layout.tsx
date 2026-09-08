@@ -123,7 +123,7 @@ export const metadata: Metadata = {
       "Experience the epitome of pure, luxurious Ayurvedic wellness. Roots & Leaves offers handcrafted, 100% natural hair and face care rituals.",
     images: [
       {
-        url: `${BRAND.url}/roots-logo.png`,
+        url: `${BRAND.url}/roots-logo.webp`,
         width: 1200,
         height: 630,
         alt: "Roots & Leaves — Luxury Ayurvedic Hair & Skin Care",
@@ -135,7 +135,7 @@ export const metadata: Metadata = {
     title: "Roots & Leaves | Luxury Ayurvedic Hair & Skin Care",
     description:
       "Experience the epitome of pure, luxurious Ayurvedic wellness.",
-    images: [`${BRAND.url}/roots-logo.png`],
+    images: [`${BRAND.url}/roots-logo.webp`],
     site: "@rootsandleaves",
     creator: "@rootsandleaves",
   },
@@ -182,7 +182,7 @@ export default function RootLayout({
         <link
           rel="preload"
           as="image"
-          href="/hero-page-1_v4.png"
+          href="/hero-page-1_v4.webp"
           fetchPriority="high"
         />
 

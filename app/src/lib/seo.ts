@@ -14,7 +14,7 @@ export const BRAND = {
   name: "Roots & Leaves",
   legalName: "Roots & Leaves",
   url: "https://rootsandleaves.co",
-  logo: "https://rootsandleaves.co/roots-logo.png",
+  logo: "https://rootsandleaves.co/roots-logo.webp",
   email: "Rootsleaves2@gmail.com",
   phone: ["+916301204845"],
   address: {
@@ -79,7 +79,7 @@ export const BRAND = {
 export const OG_DEFAULTS = {
   images: [
     {
-      url: `${BRAND.url}/roots-logo.png`,
+      url: `${BRAND.url}/roots-logo.webp`,
       width: 1200,
       height: 630,
       alt: "Roots & Leaves — Premium Herbal Hair Wellness Brand South India",

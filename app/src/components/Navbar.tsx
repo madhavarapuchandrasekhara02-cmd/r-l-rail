@@ -40,7 +40,7 @@ export default function Navbar() {
             {/* Desktop Logo (Hidden on Tablet to avoid crush) */}
             <Link href="/" className="hidden xl:block" aria-label="Roots & Leaves Home">
               <img 
-                src="/roots-logo.png" 
+                src="/roots-logo.webp" 
                 alt="Roots & Leaves — South India's Premium Herbal Hair Wellness Brand" 
                 className="transition-all duration-300 h-10 w-auto"
                 style={{ height: scrolled ? '78px' : '88px' }}
@@ -78,7 +78,7 @@ export default function Navbar() {
             {/* Mobile/Tablet Logo (Centered) */}
             <Link href="/" className="xl:hidden" aria-label="Roots & Leaves Home">
               <img 
-                src="/roots-logo.png" 
+                src="/roots-logo.webp" 
                 alt="Roots & Leaves — South India's Premium Herbal Hair Wellness Brand" 
                 className="h-[54px] md:h-[64px] w-auto"
               />

@@ -218,7 +218,7 @@ function RitualStoryCard({
               } else if (target.src.includes('mqdefault')) {
                 target.src = `https://img.youtube.com/vi/${id}/default.jpg`;
               } else {
-                target.src = '/roots-logo.png';
+                target.src = '/roots-logo.webp';
               }
             }}
           />
@@ -233,7 +233,7 @@ function RitualStoryCard({
               className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#FCFAF5]"
             >
               <motion.img
-                src="/roots-logo.png"
+                src="/roots-logo.webp"
                 alt="Loading..."
                 className="w-24 h-auto opacity-70"
                 animate={{

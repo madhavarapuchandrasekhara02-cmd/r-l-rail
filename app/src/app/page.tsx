@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     url: "https://rootsandleaves.co",
     images: [
       {
-        url: "https://rootsandleaves.co/roots-logo.png",
+        url: "https://rootsandleaves.co/roots-logo.webp",
         width: 1200,
         height: 630,
         alt: "Roots & Leaves Luxury Ayurvedic Hair & Face Care Products",
