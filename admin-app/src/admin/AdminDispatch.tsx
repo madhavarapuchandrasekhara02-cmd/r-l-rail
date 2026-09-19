@@ -735,10 +735,11 @@ export default function AdminDispatch() {
           {activeTab === 'awaiting' && (
             <button
               onClick={() => {
-                setExpectedPkgCount(awaitingOrders.length || 1)
+                setExpectedPkgCount(selectedOrderIds.length || 1)
                 setShowPickupModal(true)
               }}
-              className="h-9 px-4 bg-white border border-[#E5C492] text-[#4A3525] hover:bg-[#FAF3E8] rounded-xl text-[10px] font-sans font-bold uppercase tracking-wider transition-all flex items-center gap-2 active:scale-[0.98] flex-1 sm:flex-none justify-center"
+              disabled={selectedOrderIds.length === 0}
+              className="h-9 px-4 bg-white border border-[#E5C492] text-[#4A3525] hover:bg-[#FAF3E8] rounded-xl text-[10px] font-sans font-bold uppercase tracking-wider transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-2 active:scale-[0.98] flex-1 sm:flex-none justify-center"
             >
               <Calendar className="w-3.5 h-3.5 text-[#B37943]" /> Schedule Pickup
             </button>
