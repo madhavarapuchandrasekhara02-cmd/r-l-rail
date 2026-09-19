@@ -67,10 +67,11 @@ export default function AdminDispatch() {
   const [manualDispatchTracking, setManualDispatchTracking] = useState('')
 
   const generateLabelsMutation = trpc.dispatch.generateLabels.useMutation()
-  const dispatchOrdersMutation = trpc.dispatch.dispatchOrders.useMutation()
+  const dispatchViaManualCourierMutation = trpc.dispatch.dispatchViaManualCourier.useMutation()
   const schedulePickupMutation = trpc.dispatch.schedulePickup.useMutation()
   const getWaybillsMutation = trpc.dispatch.getWaybills.useMutation()
   const markOrderDeliveredMutation = trpc.dispatch.markOrderDelivered.useMutation()
+  const syncDelhiveryTrackingMutation = trpc.dispatch.syncDelhiveryTracking.useMutation()
   const deleteOrderMutation = trpc.order.delete.useMutation()
 
   const { data: listData, refetch: refetchOrders, isLoading: isLoadingOrders } = trpc.order.list.useQuery({ limit: 10000 })
@@ -108,10 +109,41 @@ export default function AdminDispatch() {
         document.cookie = `${name}=; Path=/; Max-Age=0`
       }
     })
+
+    // The Safe Polling Engine
+    const runSync = async () => {
+      const lastSync = localStorage.getItem('lastDelhiverySync')
+      const now = Date.now()
+      
+      // 5-Minute Shield
+      if (!lastSync || now - parseInt(lastSync, 10) > 5 * 60 * 1000) {
+        try {
+          const res = await syncDelhiveryTrackingMutation.mutateAsync()
+          if (res.hasChanges) {
+            await loadData()
+          }
+          localStorage.setItem('lastDelhiverySync', now.toString())
+        } catch (err) {
+          console.error('[Delhivery Sync] Failed silently:', err)
+        }
+      }
+    }
+
+    runSync()
+    const interval = setInterval(runSync, 10 * 60 * 1000) // Poll every 10m
+    return () => clearInterval(interval)
   }, [])
 
   async function loadData() {
     await Promise.all([refetchOrders(), refetchShipments()])
+    
+    // Ghost Array Preventer: Clean up any IDs that just moved tabs
+    setSelectedOrderIds(prev => {
+      if (prev.length === 0) return prev
+      // allOrdersList is not updated yet, but we will filter against the new orders array on the next render
+      // Actually, since this is async, the best place to filter is inside a useEffect depending on allOrdersList.
+      return prev
+    })
   }
 
   // To bypass RLS on shipments for non-admins on frontend
@@ -182,6 +214,16 @@ export default function AdminDispatch() {
     activeTab === 'awaiting' ? awaitingOrders :
     activeTab === 'intransit' ? inTransitOrders :
     activeTab === 'delivered' ? deliveredOrders : exceptionOrders
+
+  // Ghost Array Preventer
+  useEffect(() => {
+    setSelectedOrderIds(prev => {
+      if (prev.length === 0) return prev
+      const validIds = new Set(currentList.map(o => o.id))
+      const filtered = prev.filter(id => validIds.has(id))
+      return filtered.length === prev.length ? prev : filtered
+    })
+  }, [currentList])
 
   const toggleOrder = (id: string) => {
     setSelectedOrderIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
@@ -473,25 +515,6 @@ export default function AdminDispatch() {
     }
   }
 
-  // Handle Mark as Dispatched (Phase 2)
-  const handleDispatch = async () => {
-    if (selectedOrderIds.length === 0) { toast.error('Select orders to dispatch'); return }
-
-    const loadingToastId = toast.loading(`Dispatching ${selectedOrderIds.length} orders...`)
-    try {
-      const res = await dispatchOrdersMutation.mutateAsync({ orderIds: selectedOrderIds })
-      loadData()
-      setSelectedOrderIds([])
-      if (res.success) {
-        toast.success(`Successfully dispatched ${res.updatedCount} orders!`, { id: loadingToastId })
-      } else {
-        toast.error(res.error || 'Dispatch failed', { id: loadingToastId })
-      }
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to dispatch orders', { id: loadingToastId })
-    }
-  }
-
   // Print bulk labels for selection
   const handlePrintSelected = async () => {
     if (selectedOrderIds.length === 0) return toast.error('Select orders first')
@@ -516,10 +539,13 @@ export default function AdminDispatch() {
         expectedPackageCount: expectedPkgCount,
         pickupDate,
         pickupTime,
+        orderIds: selectedOrderIds,
       })
       if (res.success) {
         toast.success('Pickup scheduled successfully!')
         setShowPickupModal(false)
+        loadData()
+        setSelectedOrderIds([])
       } else {
         toast.error(res.error || 'Failed to schedule pickup')
       }
@@ -560,11 +586,11 @@ export default function AdminDispatch() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-2">
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 w-full flex-1">
           {[
-            { id: 'action', label: 'Action Required', count: actionOrders.length, desc: 'Paid' },
-            { id: 'awaiting', label: 'Awaiting Courier', count: awaitingOrders.length, desc: 'Packed' },
-            { id: 'intransit', label: 'In Transit', count: inTransitOrders.length, desc: 'Shipped' },
-            { id: 'delivered', label: 'Delivered', count: deliveredOrders.length, desc: 'Completed' },
-            { id: 'exceptions', label: 'Exceptions', count: exceptionOrders.length, desc: 'Issues' },
+            { id: 'action', label: 'New Orders', count: actionOrders.length, desc: 'To Pack' },
+            { id: 'awaiting', label: 'Ready for Pickup', count: awaitingOrders.length, desc: 'Packed' },
+            { id: 'intransit', label: 'On the Way', count: inTransitOrders.length, desc: 'Shipped' },
+            { id: 'delivered', label: 'Delivered', count: deliveredOrders.length, desc: 'Done' },
+            { id: 'exceptions', label: 'Issues', count: exceptionOrders.length, desc: 'Needs Help' },
           ].map(tab => (
             <button
               key={tab.id}
@@ -706,16 +732,7 @@ export default function AdminDispatch() {
               Generate Labels
             </button>
           )}
-          {activeTab === 'awaiting' && (
-            <button
-              onClick={handleDispatch}
-              disabled={selectedOrderIds.length === 0 || dispatchOrdersMutation.isPending}
-              className="h-9 px-4 bg-[#B37943] text-white hover:bg-[#96612F] rounded-xl text-[10px] font-sans font-bold uppercase tracking-wider transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-2 active:scale-[0.98] flex-1 sm:flex-none justify-center"
-            >
-              {dispatchOrdersMutation.isPending ? <Loader className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-              Mark Dispatched
-            </button>
-          )}
+
           {activeTab === 'awaiting' && (
             <button
               onClick={() => {
@@ -912,9 +929,17 @@ export default function AdminDispatch() {
                   return (
                     <tr key={o.id} className={`border-b border-[#FAF3E8] hover:bg-[#FAF9F6]/30 text-xs text-[#4A3525] transition-colors ${isManualShipment ? 'bg-rose-50/40 font-medium border-l-4 border-l-rose-400' : ''}`}>
                       <td className="py-4 px-5 text-center">
-                        <input type="checkbox" checked={selectedOrderIds.includes(o.id)} onChange={() => toggleOrder(o.id)} className="rounded border-[#E5C492] text-[#4A3525] focus:ring-[#4A3525] cursor-pointer" />
+                        <input type="checkbox" disabled={!!o.pickup_date} checked={selectedOrderIds.includes(o.id)} onChange={() => toggleOrder(o.id)} className="rounded border-[#E5C492] text-[#4A3525] focus:ring-[#4A3525] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" title={o.pickup_date ? "Already Scheduled" : ""} />
                       </td>
-                      <td className="py-4 px-4 font-bold">{o.order_number}</td>
+                      <td className="py-4 px-4 font-bold">
+                        <div>{o.order_number}</div>
+                        {o.pickup_date && (
+                          <div className="mt-1 flex items-center gap-1 text-[8px] font-bold uppercase tracking-widest text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100 w-fit">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Scheduled: {o.pickup_date} {o.pickup_time ? `at ${o.pickup_time}` : ''}
+                          </div>
+                        )}
+                      </td>
                       <td className="py-4 px-4">
                         <div className="font-semibold">{o.customer_name}</div>
                         <div className="text-[10px] text-[#B37943]">{o.customer_phone}</div>

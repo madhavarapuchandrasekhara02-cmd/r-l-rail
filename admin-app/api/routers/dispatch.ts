@@ -420,7 +420,9 @@ export const dispatchRouter = createRouter({
         s.*,
         o.order_number,
         o.customer_name,
-        o.customer_phone
+        o.customer_phone,
+        o.pickup_date,
+        o.pickup_time
       FROM shipments s
       LEFT JOIN orders o ON s.order_id = o.id
       ORDER BY s.created_at DESC
@@ -469,6 +471,7 @@ export const dispatchRouter = createRouter({
         pickupDate: z.string().trim().max(50),
         pickupTime: z.string().trim().max(50),
         pickupLocation: z.string().trim().max(100).default('BHEEMAVARAPU SURFACE'),
+        orderIds: z.array(z.string().uuid()).optional().default([]),
       })
     )
     .mutation(async ({ input }) => {
@@ -502,10 +505,101 @@ export const dispatchRouter = createRouter({
         const pickupRes = await res.json()
         console.log('[Dispatch] Pickup response:', JSON.stringify(pickupRes, null, 2))
 
+        if (input.orderIds.length > 0) {
+          await db.query(
+            "UPDATE orders SET pickup_date = $1, pickup_time = $2 WHERE id = ANY($3)",
+            [input.pickupDate, input.pickupTime, input.orderIds]
+          )
+        }
+
         return { success: true, data: pickupRes }
       } catch (err: any) {
         console.error('[Dispatch] schedulePickup error:', err)
         return { success: false, error: err.message || 'Failed to schedule pickup' }
+      }
+    }),
+
+  syncDelhiveryTracking: adminMutation
+    .mutation(async () => {
+      try {
+        if (!DELHIVERY_API_TOKEN || DELHIVERY_API_TOKEN === 'your-delhivery-api-token') {
+          return { success: false, hasChanges: false, error: 'Delhivery API token not configured' }
+        }
+
+        // 1. Fetch up to 100 oldest active Delhivery orders
+        const { rows: activeOrders } = await db.query(`
+          SELECT s.waybill, o.id as order_id
+          FROM shipments s
+          JOIN orders o ON s.order_id = o.id
+          WHERE o.status IN ('Packed', 'Shipped')
+            AND s.courier_partner = 'Delhivery'
+            AND s.waybill IS NOT NULL
+          ORDER BY o.updated_at ASC
+          LIMIT 100
+        `)
+
+        if (!activeOrders || activeOrders.length === 0) {
+          return { success: true, hasChanges: false }
+        }
+
+        // 2. Chunk into batches of 50
+        const chunkSize = 50
+        const shippedIds: string[] = []
+        const deliveredIds: string[] = []
+        const rtoIds: string[] = []
+
+        for (let i = 0; i < activeOrders.length; i += chunkSize) {
+          const chunk = activeOrders.slice(i, i + chunkSize)
+          const waybills = chunk.map(o => o.waybill).join(',')
+          
+          const url = `${DELHIVERY_BASE}/api/v1/packages/json/?waybill=${waybills}`
+          const res = await fetch(url, {
+            headers: { 'Authorization': `Token ${DELHIVERY_API_TOKEN}` }
+          })
+          
+          const data = await res.json()
+          if (!data || !data.ShipmentData) continue
+
+          // 3. Parse Response
+          for (const item of data.ShipmentData) {
+            const awb = item.Shipment.AWB
+            const status = item.Shipment.Status.Status.toUpperCase()
+            
+            // Find the original order ID
+            const order = chunk.find(o => o.waybill === awb)
+            if (!order) continue
+
+            if (['DELIVERED'].includes(status)) {
+              deliveredIds.push(order.order_id)
+            } else if (['DISPATCHED', 'IN TRANSIT', 'PENDING'].includes(status)) {
+              shippedIds.push(order.order_id)
+            } else if (status.includes('RTO') || status.includes('RETURN')) {
+              rtoIds.push(order.order_id)
+            }
+          }
+        }
+
+        // 4. Multi-SQL Array Update
+        let hasChanges = false
+        const now = new Date().toISOString()
+        
+        if (shippedIds.length > 0) {
+          await db.query("UPDATE orders SET status = 'Shipped', updated_at = $1 WHERE id = ANY($2) AND status != 'Shipped'", [now, shippedIds])
+          hasChanges = true
+        }
+        if (deliveredIds.length > 0) {
+          await db.query("UPDATE orders SET status = 'Delivered', updated_at = $1 WHERE id = ANY($2) AND status != 'Delivered'", [now, deliveredIds])
+          hasChanges = true
+        }
+        if (rtoIds.length > 0) {
+          await db.query("UPDATE orders SET status = 'RTO', updated_at = $1 WHERE id = ANY($2) AND status != 'RTO'", [now, rtoIds])
+          hasChanges = true
+        }
+
+        return { success: true, hasChanges }
+      } catch (err: any) {
+        console.error('[Dispatch] syncDelhiveryTracking error:', err)
+        return { success: false, hasChanges: false, error: 'Delhivery sync failed' }
       }
     }),
 })

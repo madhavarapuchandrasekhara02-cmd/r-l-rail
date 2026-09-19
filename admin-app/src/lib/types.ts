@@ -46,6 +46,8 @@ export type Order = {
   total_sgst: number
   total_igst: number
   total_gst: number
+  pickup_date?: string | null
+  pickup_time?: string | null
   created_at: string
   updated_at: string | null
 }

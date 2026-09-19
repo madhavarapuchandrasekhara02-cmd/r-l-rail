@@ -29,6 +29,10 @@ function getPool(): Pool {
     globalForDb.pool.on('error', (err) => {
       console.error('[DB Pool] Unexpected error on idle client:', err)
     })
+
+    // Auto-migrate schema changes
+    globalForDb.pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS pickup_date VARCHAR(50);`).catch(e => console.error('[DB Migrate] Failed to add pickup_date:', e.message))
+    globalForDb.pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS pickup_time VARCHAR(50);`).catch(e => console.error('[DB Migrate] Failed to add pickup_time:', e.message))
   }
   return globalForDb.pool
 }
