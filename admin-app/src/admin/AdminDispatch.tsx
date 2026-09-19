@@ -67,7 +67,6 @@ export default function AdminDispatch() {
   const [manualDispatchTracking, setManualDispatchTracking] = useState('')
 
   const generateLabelsMutation = trpc.dispatch.generateLabels.useMutation()
-  const dispatchViaManualCourierMutation = trpc.dispatch.dispatchViaManualCourier.useMutation()
   const schedulePickupMutation = trpc.dispatch.schedulePickup.useMutation()
   const getWaybillsMutation = trpc.dispatch.getWaybills.useMutation()
   const markOrderDeliveredMutation = trpc.dispatch.markOrderDelivered.useMutation()
