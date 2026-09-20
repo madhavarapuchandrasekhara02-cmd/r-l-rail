@@ -612,7 +612,7 @@ export default function AdminDispatch() {
             onClick={() => setShowAltDropdown(!showAltDropdown)}
             className="w-full lg:w-auto h-10 px-4 bg-white border border-[#E5C492] hover:bg-[#FAF9F6] text-[#4A3525] rounded-2xl text-[10px] font-sans font-bold uppercase tracking-wider transition-all flex items-center justify-between lg:justify-center gap-1.5 cursor-pointer shadow-sm"
           >
-            Alternative Courier
+            DTDC
             <span className={`transition-transform duration-200 ${showAltDropdown ? 'rotate-180' : ''}`}>▼</span>
           </button>
           
@@ -1057,7 +1057,7 @@ export default function AdminDispatch() {
 
       {/* Label Generation Results Summary Modal */}
       {showResultsModal && resultsData && (
-        <div className="fixed inset-0 bg-[#4A3525]/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-[#4A3525]/40 backdrop-blur-sm z-[9999] flex items-center justify-center p-4" style={{ top: 0, left: 0, right: 0, bottom: 0, position: 'fixed' }}>
           <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden border border-[#E5C492] animate-in zoom-in-95 duration-200">
             <div className="p-6 bg-[#FAF9F6] border-b border-[#E5C492] flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -1152,7 +1152,7 @@ export default function AdminDispatch() {
 
       {/* Pickup Modal */}
       {showPickupModal && (
-        <div className="fixed inset-0 bg-[#4A3525]/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-[#4A3525]/40 backdrop-blur-sm z-[9999] flex items-center justify-center p-4" style={{ top: 0, left: 0, right: 0, bottom: 0, position: 'fixed' }}>
           <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-[#E5C492] animate-in zoom-in-95 duration-200">
             <div className="p-6 bg-[#FAF9F6] border-b border-[#E5C492] flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -1234,7 +1234,7 @@ export default function AdminDispatch() {
 
       {/* Print Range Modal */}
       {showPrintRangeModal && (
-        <div className="fixed inset-0 bg-[#4A3525]/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-[#4A3525]/40 backdrop-blur-sm z-[9999] flex items-center justify-center p-4" style={{ top: 0, left: 0, right: 0, bottom: 0, position: 'fixed' }}>
           <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden border border-[#E5C492] animate-in zoom-in-95 duration-200">
             <div className="p-5 bg-[#FAF9F6] border-b border-[#E5C492] flex items-center justify-between">
               <h3 className="font-serif text-[#4A3525] text-lg font-bold">Print Custom Range</h3>
@@ -1340,7 +1340,7 @@ export default function AdminDispatch() {
 
       {/* Manual Dispatch Modal */}
       {showManualDispatchModal && (
-        <div className="fixed inset-0 bg-[#4A3525]/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-[#4A3525]/40 backdrop-blur-sm z-[9999] flex items-center justify-center p-4" style={{ top: 0, left: 0, right: 0, bottom: 0, position: 'fixed' }}>
           <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden border border-[#E5C492] animate-in zoom-in-95 duration-200">
             <div className="p-5 bg-[#FAF9F6] border-b border-[#E5C492] flex items-center justify-between">
               <div>
