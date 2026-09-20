@@ -26,6 +26,11 @@ export async function GET(request: Request) {
           "UPDATE orders SET status = 'Delivered', updated_at = $1 WHERE id = $2",
           [new Date().toISOString(), orderId]
         )
+      } else if (statusToSimulate === 'In Transit') {
+        await client.query(
+          "UPDATE orders SET status = 'Shipped', updated_at = $1 WHERE id = $2",
+          [new Date().toISOString(), orderId]
+        )
       }
     })
 
