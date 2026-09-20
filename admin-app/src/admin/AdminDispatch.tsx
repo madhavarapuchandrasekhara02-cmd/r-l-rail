@@ -145,16 +145,13 @@ export default function AdminDispatch() {
     })
   }
 
-  // To bypass RLS on shipments for non-admins on frontend
-  const { data: recentShipments } = trpc.dispatch.getRecentShipments.useQuery(undefined)
-
   // Group items by tabs
   const { actionOrders, awaitingOrders, inTransitOrders, deliveredOrders, exceptionOrders, allOrdersList } = useMemo(() => {
     const q = searchQuery.toLowerCase()
     
     let allOrders = orders.map(o => {
       if (!o.shipments || o.shipments.length === 0) {
-        const s = recentShipments?.filter((x: any) => x.order_id === o.id) || []
+        const s = shipments?.filter((x: any) => x.order_id === o.id) || []
         return { ...o, shipments: s }
       }
       return o
@@ -206,7 +203,7 @@ export default function AdminDispatch() {
     })
 
     return { actionOrders, awaitingOrders, inTransitOrders, deliveredOrders, exceptionOrders, allOrdersList: filtered }
-  }, [orders, searchQuery, recentShipments])
+  }, [orders, searchQuery, shipments])
 
   const currentList = 
     activeTab === 'action' ? actionOrders :

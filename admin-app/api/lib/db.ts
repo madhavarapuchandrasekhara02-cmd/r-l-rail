@@ -2,6 +2,7 @@ import { Pool } from 'pg'
 
 const globalForDb = globalThis as unknown as {
   pool: Pool | undefined
+  migrationPromise: Promise<void> | undefined
 }
 
 function getPool(): Pool {
@@ -29,14 +30,37 @@ function getPool(): Pool {
     globalForDb.pool.on('error', (err) => {
       console.error('[DB Pool] Unexpected error on idle client:', err)
     })
-
-    // Auto-migrate schema changes
-    globalForDb.pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS pickup_date VARCHAR(50);`).catch(e => console.error('[DB Migrate] Failed to add pickup_date:', e.message))
-    globalForDb.pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS pickup_time VARCHAR(50);`).catch(e => console.error('[DB Migrate] Failed to add pickup_time:', e.message))
   }
   return globalForDb.pool
 }
 
+// Blocking migration: runs once, caches the promise so it's never re-executed.
+// Every call to ensureMigration() returns the same promise.
+async function runMigration(): Promise<void> {
+  const pool = getPool()
+  try {
+    await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS pickup_date VARCHAR(50);`)
+    console.log('[DB Migrate] ✅ pickup_date column ready')
+  } catch (e: any) {
+    console.error('[DB Migrate] pickup_date migration failed:', e.message)
+  }
+  try {
+    await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS pickup_time VARCHAR(50);`)
+    console.log('[DB Migrate] ✅ pickup_time column ready')
+  } catch (e: any) {
+    console.error('[DB Migrate] pickup_time migration failed:', e.message)
+  }
+}
+
+function ensureMigration(): Promise<void> {
+  if (!globalForDb.migrationPromise) {
+    globalForDb.migrationPromise = runMigration()
+  }
+  return globalForDb.migrationPromise
+}
+
 export const db = {
   query: (text: string, params?: any[]) => getPool().query(text, params),
+  /** Await this before any query that touches pickup_date / pickup_time */
+  ensureMigration,
 }

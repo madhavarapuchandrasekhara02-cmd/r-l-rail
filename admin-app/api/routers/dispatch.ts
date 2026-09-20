@@ -394,6 +394,9 @@ export const dispatchRouter = createRouter({
     }),
 
   getRecentShipments: adminQuery.query(async () => {
+    // Ensure pickup_date/pickup_time columns exist before querying them
+    await db.ensureMigration()
+
     // Background simulation: mark manual shipments older than 6 days as Delivered
     try {
       const cutoffDate = new Date()
@@ -505,11 +508,18 @@ export const dispatchRouter = createRouter({
         const pickupRes = await res.json()
         console.log('[Dispatch] Pickup response:', JSON.stringify(pickupRes, null, 2))
 
+        // Stamp pickup date/time into database (safe: migration guaranteed above)
         if (input.orderIds.length > 0) {
-          await db.query(
-            "UPDATE orders SET pickup_date = $1, pickup_time = $2 WHERE id = ANY($3)",
-            [input.pickupDate, input.pickupTime, input.orderIds]
-          )
+          try {
+            await db.ensureMigration()
+            await db.query(
+              "UPDATE orders SET pickup_date = $1, pickup_time = $2 WHERE id = ANY($3)",
+              [input.pickupDate, input.pickupTime, input.orderIds]
+            )
+          } catch (dbErr: any) {
+            // Log but don't fail — Delhivery pickup was already scheduled successfully
+            console.error('[Dispatch] Failed to stamp pickup date in DB:', dbErr.message)
+          }
         }
 
         return { success: true, data: pickupRes }
