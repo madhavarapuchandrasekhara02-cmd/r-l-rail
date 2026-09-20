@@ -473,12 +473,13 @@ export const dispatchRouter = createRouter({
         expectedPackageCount: z.number().min(1).max(10000),
         pickupDate: z.string().trim().max(50),
         pickupTime: z.string().trim().max(50),
-        pickupLocation: z.string().trim().max(100).default('BHEEMAVARAPU SURFACE'),
         orderIds: z.array(z.string().uuid()).optional().default([]),
       })
     )
     .mutation(async ({ input }) => {
-      console.log('[Dispatch] Scheduling pickup:', input)
+      // Always use the registered warehouse name from env — never trust frontend input
+      const pickupLocation = DELHIVERY_PICKUP_NAME || 'Rootsandleaves'
+      console.log('[Dispatch] Scheduling pickup:', { ...input, pickupLocation })
 
       if (!DELHIVERY_API_TOKEN || DELHIVERY_API_TOKEN === 'your-delhivery-api-token') {
         return {
@@ -499,7 +500,7 @@ export const dispatchRouter = createRouter({
             body: JSON.stringify({
               pickup_time: input.pickupTime,
               pickup_date: input.pickupDate,
-              pickup_location: input.pickupLocation,
+              pickup_location: pickupLocation,
               expected_package_count: input.expectedPackageCount,
             }),
           }
