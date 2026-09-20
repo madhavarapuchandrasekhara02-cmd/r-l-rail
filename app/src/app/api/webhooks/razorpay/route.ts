@@ -18,7 +18,9 @@ export async function POST(req: Request) {
       .update(bodyText)
       .digest('hex')
 
-    if (expectedSignature !== signature) {
+    const sigBuffer = Buffer.from(signature, 'utf-8')
+    const expectedBuffer = Buffer.from(expectedSignature, 'utf-8')
+    if (sigBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(sigBuffer, expectedBuffer)) {
       console.warn('[Razorpay Webhook] Invalid webhook signature detected')
       return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
     }
@@ -32,19 +34,18 @@ export async function POST(req: Request) {
       const razorpayOrderId = payment?.order_id
 
       if (razorpayOrderId) {
-        // Find order associated with this Razorpay Order ID using exact indexed match
+        // Search deterministically by the dedicated Razorpay Order ID column
         const findResult = await db.query(
-          'SELECT id, status, total FROM orders WHERE payment_method = $1',
-          [`razorpay_order:${razorpayOrderId}`]
+          `SELECT id, status, total FROM orders WHERE razorpay_order_id = $1`,
+          [razorpayOrderId]
         )
+        const order = findResult.rows.length > 0 ? findResult.rows[0] : null
 
-        if (findResult.rows.length === 0) {
+        if (!order) {
           console.warn(`[Razorpay Webhook] Order with Razorpay Order ID ${razorpayOrderId} not found`)
         } else {
-          const order = findResult.rows[0]
-          
           if (order.status === 'Paid' || order.status === 'Shipped' || order.status === 'Delivered') {
-            console.log(`[Razorpay Webhook] Order ${order.id} is already processed. Ignoring duplicate webhook to save resources.`)
+            console.log(`[Razorpay Webhook] Order ${order.id} is already processed. Ignoring duplicate webhook.`)
             return NextResponse.json({ success: true, message: 'Already processed' })
           } else {
             // Verify payment amount matches database total
@@ -56,14 +57,14 @@ export async function POST(req: Request) {
               }
             }
 
-            // Transition order status to Paid securely (Atomic status lock check)
+            // Transition order status to Paid securely
             const updateResult = await db.query(
-              "UPDATE orders SET status = $1, payment_method = $2, updated_at = $3 WHERE id = $4 AND status = 'Pending'",
-              ['Paid', `razorpay:${payment.id}`, new Date().toISOString(), order.id]
+              "UPDATE orders SET status = $1, razorpay_payment_id = $2, updated_at = $3 WHERE id = $4 AND status = 'Pending'",
+              ['Paid', payment.id, new Date().toISOString(), order.id]
             )
 
             if (updateResult.rowCount === 0) {
-              console.log(`[Razorpay Webhook] Order ${order.id} was already marked as Paid. Skipping duplicate webhook side-effects.`)
+              console.log(`[Razorpay Webhook] Order ${order.id} was already marked as Paid.`)
               return NextResponse.json({ success: true, message: 'Already processed' })
             }
 

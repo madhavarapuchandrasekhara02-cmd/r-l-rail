@@ -228,6 +228,13 @@ export default function RootLayout({
           <WhatsAppButton />
           <ChatruvedaBadge />
         </TRPCProvider>
+        
+        {/* Razorpay globally loaded for Safari/iPhone strict compatibility */}
+        <Script 
+          src="https://checkout.razorpay.com/v1/checkout.js" 
+          strategy="afterInteractive" 
+        />
+        
         {process.env.NEXT_PUBLIC_GA4_ID && (
           <>
             <Script

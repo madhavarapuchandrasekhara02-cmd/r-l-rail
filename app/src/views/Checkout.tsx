@@ -45,6 +45,7 @@ export default function Checkout() {
   const [browserConfirmed, setBrowserConfirmed] = useState(false)
   const [stateDropdownOpen, setStateDropdownOpen] = useState(false)
   const [modalError, setModalError] = useState<{ title: string; message: string; isOutOfStockError?: boolean; outOfStockVariantIds?: string[] } | null>(null)
+  const [backendTotal, setBackendTotal] = useState<number | null>(null)
 
   // tRPC mutations for payment and secure order creation
   const initiateMutation = trpc.payment.initiate.useMutation()
@@ -115,6 +116,11 @@ export default function Checkout() {
       newErrors.zipCode = true
     }
 
+    // Validate email format if provided
+    if (shippingInfo.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(shippingInfo.email.trim())) {
+      newErrors.email = true
+    }
+
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors)
       const firstErrorField = Object.keys(newErrors)[0]
@@ -134,46 +140,7 @@ export default function Checkout() {
   const getInputClass = (field: string) => `w-full h-10 md:h-14 px-3 md:px-6 rounded-2xl bg-[#F0E6D9]/40 border ${errors[field] ? 'border-red-500 focus:border-red-600' : 'border-[#E5C492]/20 focus:border-[#B37943]'} focus:bg-white outline-none transition-all font-sans`;
   const getTextareaClass = (field: string) => `w-full p-3.5 md:p-6 rounded-2xl bg-[#F0E6D9]/40 border ${errors[field] ? 'border-red-500 focus:border-red-600' : 'border-[#E5C492]/20 focus:border-[#B37943]'} focus:bg-white outline-none transition-all font-sans resize-none`;
 
-  const loadRazorpay = () => {
-    return new Promise((resolve) => {
-      // 1. If already loaded by Next.js Script
-      if ((window as any).Razorpay) {
-        resolve(true)
-        return
-      }
 
-      // Check if there is already a script with that src to avoid duplicates and race conditions
-      const existingScript = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]')
-      if (existingScript) {
-        let interval = setInterval(() => {
-          if ((window as any).Razorpay) {
-            clearInterval(interval)
-            resolve(true)
-          }
-        }, 100)
-        setTimeout(() => {
-          clearInterval(interval)
-          if ((window as any).Razorpay) {
-            resolve(true)
-          } else {
-            resolve(false)
-          }
-        }, 5000)
-        return
-      }
-
-      // 2. Fallback: Manually inject if not found
-      const script = document.createElement('script')
-      script.src = 'https://checkout.razorpay.com/v1/checkout.js'
-      script.async = true
-      script.onload = () => resolve(true)
-      script.onerror = () => {
-        console.warn('Razorpay SDK failed to load. Please check your internet connection or disable adblockers.')
-        resolve(false)
-      }
-      document.body.appendChild(script)
-    })
-  }
 
   const placeOrder = async () => {
     setLoading(true)
@@ -192,9 +159,8 @@ export default function Checkout() {
         normalized: normalizedPhone
       })
 
-      // 0. Load Razorpay Script
-      const isLoaded = await loadRazorpay()
-      if (!isLoaded) {
+      // 0. Ensure Razorpay Script is loaded (it should be via layout.tsx)
+      if (!(window as any).Razorpay) {
         setModalError({
           title: "Payment Gateway Shielded",
           message: "Failed to load Razorpay. If you are using Brave Browser, an Adblocker, or strict mobile privacy settings, please disable shields/adblocker for rootsandleaves.co to complete your payment safely."
@@ -203,41 +169,57 @@ export default function Checkout() {
         return
       }
 
-      // 1. Create Order securely in tRPC backend (Prevents price manipulation & locks taxes)
-      const createRes = await createOrderMutation.mutateAsync({
-        customerName: shippingInfo.fullName,
-        customerPhone: normalizedPhone,
-        customerEmail: shippingInfo.email || null,
-        address: shippingInfo.address,
-        city: shippingInfo.city,
-        state: shippingInfo.state,
-        pincode: shippingInfo.zipCode,
-        items: items.map(item => ({
-          productId: item.productId,
-          variantId: item.variantId,
-          quantity: item.quantity,
-        })),
-      })
+      // 1. Create or reuse Order securely in tRPC backend
+      let currentOrderId = orderId
+      let currentOrderNumber = orderNumber
 
-      if (!createRes.success || !createRes.orderId) {
-        throw new Error(createRes.error || 'Failed to initialize secure checkout transaction')
+      if (!currentOrderId) {
+        const createRes = await createOrderMutation.mutateAsync({
+          customerName: shippingInfo.fullName,
+          customerPhone: normalizedPhone,
+          customerEmail: shippingInfo.email || null,
+          address: shippingInfo.address,
+          city: shippingInfo.city,
+          state: shippingInfo.state,
+          pincode: shippingInfo.zipCode,
+          items: items.map(item => ({
+            productId: item.productId,
+            variantId: item.variantId,
+            quantity: item.quantity,
+          })),
+        })
+
+        if (!createRes.success || !createRes.orderId) {
+          throw new Error(createRes.error || 'Failed to initialize secure checkout transaction')
+        }
+
+        currentOrderId = createRes.orderId
+        currentOrderNumber = createRes.orderNumber || ''
+        setOrderId(currentOrderId)
+        setOrderNumber(currentOrderNumber)
       }
-
-      setOrderId(createRes.orderId)
-      setOrderNumber(createRes.orderNumber || '')
 
       // 2. Initiate Payment via Razorpay (recalculated securely on the backend)
       const initRes = await initiateMutation.mutateAsync({
-        orderId: createRes.orderId,
+        orderId: currentOrderId,
       })
 
       if (!initRes.success || !initRes.razorpayOrderId) {
         throw new Error(initRes.error || 'Failed to initiate Razorpay order')
       }
 
+      if (initRes.amount) {
+        setBackendTotal(initRes.amount / 100)
+      }
+
       // 3. Open Razorpay Checkout Modal
+      const rzpKey = initRes.key || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+      if (!rzpKey) {
+        throw new Error('Razorpay configuration is missing. Checkout cannot proceed.');
+      }
+
       const options = {
-        key: initRes.key || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_placeholder',
+        key: rzpKey,
         amount: initRes.amount,
         currency: initRes.currency,
         name: 'Roots & Leaves',
@@ -248,15 +230,15 @@ export default function Checkout() {
           try {
             // Verify payment signature securely on backend
             const verifyRes = await verifyMutation.mutateAsync({
-              orderId: createRes.orderId,
+              orderId: currentOrderId,
               razorpayOrderId: response.razorpay_order_id,
               razorpayPaymentId: response.razorpay_payment_id,
               razorpaySignature: response.razorpay_signature,
             })
 
             if (verifyRes.success) {
-              setOrderId(createRes.orderId)
-              setOrderNumber(createRes.orderNumber || '')
+              setOrderId(currentOrderId)
+              setOrderNumber(currentOrderNumber || '')
               setStep(3)
               clearCart()
             } else {
@@ -417,24 +399,24 @@ export default function Checkout() {
                       <div className="grid md:grid-cols-2 gap-3 sm:gap-6">
                         <div className="space-y-2">
                           <label className="text-[10px] uppercase tracking-widest font-bold text-[#4A3525] ml-1">Full Name</label>
-                          <input id="fullName" type="text" value={shippingInfo.fullName} onChange={e => { setShippingInfo({...shippingInfo, fullName: e.target.value}); setErrors({...errors, fullName: false}) }} className={getInputClass('fullName')} placeholder="Your name" />
+                          <input id="fullName" type="text" value={shippingInfo.fullName} onChange={e => { setShippingInfo(prev => ({...prev, fullName: e.target.value})); setErrors(prev => ({...prev, fullName: false})) }} className={getInputClass('fullName')} placeholder="Your name" />
                         </div>
                         <div className="space-y-2">
                           <label className="text-[10px] uppercase tracking-widest font-bold text-[#4A3525] ml-1">Email Address <span className="lowercase text-gray-500 font-normal tracking-normal">(Optional)</span></label>
-                          <input type="email" value={shippingInfo.email} onChange={e => setShippingInfo({...shippingInfo, email: e.target.value})} className={getInputClass('email')} placeholder="hello@example.com" />
+                          <input type="email" value={shippingInfo.email} onChange={e => setShippingInfo(prev => ({...prev, email: e.target.value}))} className={getInputClass('email')} placeholder="hello@example.com" />
                         </div>
                         <div className="space-y-2">
                           <label className="text-[10px] uppercase tracking-widest font-bold text-[#4A3525] ml-1">Phone Number</label>
-                          <input id="phone" type="tel" value={shippingInfo.phone} onChange={e => { setShippingInfo({...shippingInfo, phone: e.target.value}); setErrors({...errors, phone: false}) }} className={getInputClass('phone')} placeholder="+91" />
+                          <input id="phone" type="tel" value={shippingInfo.phone} onChange={e => { setShippingInfo(prev => ({...prev, phone: e.target.value})); setErrors(prev => ({...prev, phone: false})) }} className={getInputClass('phone')} placeholder="+91" />
                         </div>
                         <div className="space-y-2">
                           <label className="text-[10px] uppercase tracking-widest font-bold text-[#4A3525] ml-1">City</label>
-                          <input id="city" type="text" value={shippingInfo.city} onChange={e => { setShippingInfo({...shippingInfo, city: e.target.value}); setErrors({...errors, city: false}) }} className={getInputClass('city')} placeholder="Bhopal" />
+                          <input id="city" type="text" value={shippingInfo.city} onChange={e => { setShippingInfo(prev => ({...prev, city: e.target.value})); setErrors(prev => ({...prev, city: false})) }} className={getInputClass('city')} placeholder="Bhopal" />
                         </div>
                       </div>
                       <div className="mt-3 sm:mt-6 space-y-2">
                         <label className="text-[10px] uppercase tracking-widest font-bold text-[#4A3525] ml-1">Shipping Address</label>
-                        <textarea id="address" rows={3} value={shippingInfo.address} onChange={e => { setShippingInfo({...shippingInfo, address: e.target.value}); setErrors({...errors, address: false}) }} className={getTextareaClass('address')} placeholder="House/Flat No, Street, Landmark..." />
+                        <textarea id="address" rows={3} value={shippingInfo.address} onChange={e => { setShippingInfo(prev => ({...prev, address: e.target.value})); setErrors(prev => ({...prev, address: false})) }} className={getTextareaClass('address')} placeholder="House/Flat No, Street, Landmark..." />
                       </div>
                       <div className="mt-3 sm:mt-6 grid md:grid-cols-2 gap-3 sm:gap-6">
                         <div className="space-y-2">
@@ -462,8 +444,8 @@ export default function Checkout() {
                                       key={st}
                                       type="button"
                                       onClick={() => {
-                                        setShippingInfo({ ...shippingInfo, state: st });
-                                        setErrors({ ...errors, state: false });
+                                        setShippingInfo(prev => ({...prev, state: st}))
+                                        setErrors(prev => ({...prev, state: false}))
                                         setStateDropdownOpen(false);
                                       }}
                                       className="w-full text-left px-4 py-2.5 text-xs sm:text-sm text-[#4A3525] hover:bg-[#F0E6D9]/40 active:bg-[#F0E6D9]/60 transition-colors font-sans"
@@ -478,7 +460,7 @@ export default function Checkout() {
                         </div>
                         <div className="space-y-2">
                           <label className="text-[10px] uppercase tracking-widest font-bold text-[#4A3525] ml-1">Pincode</label>
-                          <input id="zipCode" type="text" value={shippingInfo.zipCode} onChange={e => { setShippingInfo({...shippingInfo, zipCode: e.target.value}); setErrors({...errors, zipCode: false}) }} className={getInputClass('zipCode')} placeholder="462001" />
+                          <input id="zipCode" type="text" value={shippingInfo.zipCode} onChange={e => { setShippingInfo(prev => ({...prev, zipCode: e.target.value})); setErrors(prev => ({...prev, zipCode: false})) }} className={getInputClass('zipCode')} placeholder="462001" />
                         </div>
                       </div>
                     </div>
@@ -531,7 +513,7 @@ export default function Checkout() {
                           <div className="pb-6 sm:pb-8 border-b border-[#E5C492]/30 space-y-3 sm:space-y-4">
                             <div className="flex justify-between text-sm sm:text-[15px] text-[#6B5A4A]">
                               <span>Subtotal</span>
-                              <span className="font-medium text-[#4A3525]">₹{getTotal()}</span>
+                              <span className="font-medium text-[#4A3525]">₹{backendTotal || getTotal()}</span>
                             </div>
                             <div className="flex justify-between text-sm sm:text-[15px] text-[#6B5A4A]">
                               <span>Shipping</span>
@@ -539,7 +521,7 @@ export default function Checkout() {
                             </div>
                             <div className="pt-3 sm:pt-4 flex justify-between text-lg sm:text-xl font-serif">
                               <span className="text-[#4A3525]">Total to Pay</span>
-                              <span className="font-bold text-[#4A3525]">₹{getTotal()}</span>
+                              <span className="font-bold text-[#4A3525]">₹{backendTotal || getTotal()}</span>
                             </div>
                           </div>
                         </div>
@@ -591,7 +573,7 @@ export default function Checkout() {
                         disabled={loading || !browserConfirmed}
                         className="flex-1 h-11 sm:h-16 bg-[#2A1F16] text-[#FAF8F5] rounded-full font-bold uppercase tracking-widest sm:tracking-[0.2em] text-[11px] sm:text-xs md:text-sm hover:bg-[#1A130E] shadow-[0_4px_20px_rgba(42,31,22,0.4)] hover:shadow-[0_8px_25px_rgba(42,31,22,0.6)] transition-all duration-300 hover:-translate-y-1 active:scale-95 flex items-center justify-center gap-2 sm:gap-3 disabled:opacity-50 cursor-pointer"
                       >
-                        {loading ? 'Initializing Payment...' : `Complete Order • ₹${getTotal()}`}
+                        {loading ? 'Initializing Payment...' : `Complete Order • ₹${backendTotal || getTotal()}`}
                         <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-[#E5C492]" />
                       </button>
                     </div>
@@ -609,7 +591,7 @@ export default function Checkout() {
                   {items.map((item) => (
                     <div key={item.variantId} className="flex gap-4 group">
                       <div className="w-20 h-24 bg-[#F0E6D9] rounded-2xl overflow-hidden shrink-0">
-                        <Image src={item.image} alt={item.name} width={80} height={96} unoptimized className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                        <Image src={item.image} alt={item.name} width={80} height={96} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
                       </div>
                       <div className="flex-1 min-w-0 flex flex-col justify-between py-1">
                         <div>
@@ -618,10 +600,10 @@ export default function Checkout() {
                         </div>
                         <div className="flex items-center justify-between mt-2">
                           <div className="flex items-center gap-2 sm:gap-3">
-                             <button onClick={() => updateQuantity(item.variantId, Math.max(1, item.quantity - 1))} className="text-[#8B7355] hover:text-[#B37943] p-1 -ml-1"><Minus className="w-3 h-3" /></button>
+                             <button onClick={() => updateQuantity(item.variantId, Math.max(1, item.quantity - 1))} disabled={loading} className={`text-[#8B7355] hover:text-[#B37943] p-1 -ml-1 ${loading ? 'opacity-50 pointer-events-none' : ''}`}><Minus className="w-3 h-3" /></button>
                              <span className="text-xs font-bold text-[#4A3525] w-3 sm:w-4 text-center">{item.quantity}</span>
-                             <button onClick={() => updateQuantity(item.variantId, item.quantity + 1)} className="text-[#8B7355] hover:text-[#B37943] p-1"><Plus className="w-3 h-3" /></button>
-                             <button onClick={() => removeItem(item.variantId)} className="ml-1 sm:ml-2 text-[#8B7355] hover:text-red-500 p-1"><Trash2 className="w-3 h-3" /></button>
+                             <button onClick={() => updateQuantity(item.variantId, item.quantity + 1)} disabled={loading} className={`text-[#8B7355] hover:text-[#B37943] p-1 ${loading ? 'opacity-50 pointer-events-none' : ''}`}><Plus className="w-3 h-3" /></button>
+                             <button onClick={() => removeItem(item.variantId)} disabled={loading} className={`ml-1 sm:ml-2 text-[#8B7355] hover:text-red-500 p-1 ${loading ? 'opacity-50 pointer-events-none' : ''}`}><Trash2 className="w-3 h-3" /></button>
                           </div>
                           <span className="text-[13px] sm:text-sm font-bold text-[#4A3525] font-sans ml-1">₹{item.price * item.quantity}</span>
                         </div>
@@ -633,7 +615,7 @@ export default function Checkout() {
                 <div className="space-y-4 pt-6 border-t border-[#EADCC8]">
                   <div className="flex justify-between text-sm text-[#8B7355] font-sans">
                     <span>Subtotal</span>
-                    <span>₹{getTotal()}</span>
+                    <span>₹{backendTotal || getTotal()}</span>
                   </div>
                   <div className="flex justify-between text-sm text-[#8B7355] font-sans items-center">
                     <span className="flex items-center gap-2">
@@ -647,7 +629,7 @@ export default function Checkout() {
                   </div>
                   <div className="flex justify-between items-center pt-4 border-t border-[#E5C492]/20">
                     <span className="text-lg text-[#4A3525] font-serif">Total</span>
-                    <span className="text-2xl font-bold text-[#4A3525] font-sans">₹{getTotal()}</span>
+                    <span className="text-2xl font-bold text-[#4A3525] font-sans">₹{backendTotal || getTotal()}</span>
                   </div>
                 </div>
 
@@ -695,7 +677,6 @@ export default function Checkout() {
                   if (modalError.isOutOfStockError && modalError.outOfStockVariantIds) {
                     modalError.outOfStockVariantIds.forEach(id => removeItem(id))
                     setModalError(null)
-                    router.push('/')
                   } else {
                     setModalError(null)
                   }

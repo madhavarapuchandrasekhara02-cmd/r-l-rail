@@ -228,33 +228,7 @@ export default function AdminDispatch() {
     setSelectedOrderIds(prev => prev.length === currentList.length ? [] : currentList.map(o => o.id))
   }
 
-  const handleApplyRangeSelect = () => {
-    if (!rangeFrom && !rangeTo) return;
-    
-    const fromNum = parseInt(rangeFrom.replace(/[^0-9]/g, ''), 10)
-    const toNum = parseInt(rangeTo.replace(/[^0-9]/g, ''), 10)
 
-    if (isNaN(fromNum) || isNaN(toNum)) {
-      toast.error('Please enter valid numeric order numbers (e.g. 52 to 55)')
-      return
-    }
-
-    const start = Math.min(fromNum, toNum)
-    const end = Math.max(fromNum, toNum)
-
-    const matches = currentList.filter(o => {
-      const oNum = parseInt(o.order_number?.replace(/[^0-9]/g, '') || '0', 10)
-      return oNum >= start && oNum <= end
-    })
-
-    if (matches.length === 0) {
-      toast.error(`No orders found in range RAL-${start} to RAL-${end}`)
-      return
-    }
-
-    setSelectedOrderIds(matches.map(o => o.id))
-    toast.success(`Selected ${matches.length} orders in range RAL-${start} to RAL-${end}`)
-  }
 
   const handleClearRangeSelect = () => {
     setRangeFrom('')
@@ -844,10 +818,16 @@ export default function AdminDispatch() {
                             <button
                               onClick={async (e) => {
                                 e.stopPropagation()
-                                const res = await markOrderDeliveredMutation.mutateAsync({ orderId: o.id })
-                                if (res.success) {
-                                  toast.success(`Order ${o.order_number} marked as Delivered!`)
-                                  loadData()
+                                try {
+                                  const res = await markOrderDeliveredMutation.mutateAsync({ orderId: o.id })
+                                  if (res.success) {
+                                    toast.success(`Order ${o.order_number} marked as Delivered`)
+                                    loadData()
+                                  } else {
+                                    toast.error(res.error || 'Failed to mark as delivered')
+                                  }
+                                } catch (err: any) {
+                                  toast.error(err.message || 'Network error marking order delivered')
                                 }
                               }}
                               className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[8px] font-sans font-bold uppercase tracking-wider cursor-pointer shadow-sm"
@@ -864,10 +844,16 @@ export default function AdminDispatch() {
                               <button
                                 onClick={async (e) => {
                                   e.stopPropagation()
-                                  const res = await markOrderDeliveredMutation.mutateAsync({ orderId: o.id })
-                                  if (res.success) {
-                                    toast.success(`Order ${o.order_number} marked as Delivered!`)
-                                    loadData()
+                                  try {
+                                    const res = await markOrderDeliveredMutation.mutateAsync({ orderId: o.id })
+                                    if (res.success) {
+                                      toast.success(`Order ${o.order_number} marked as Delivered`)
+                                      loadData()
+                                    } else {
+                                      toast.error(res.error || 'Failed to mark as delivered')
+                                    }
+                                  } catch (err: any) {
+                                    toast.error(err.message || 'Network error marking order delivered')
                                   }
                                 }}
                                 className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[8px] font-sans font-bold uppercase tracking-wider cursor-pointer shadow-sm"
@@ -1001,10 +987,16 @@ export default function AdminDispatch() {
                                 {activeTab === 'intransit' && (
                                   <button
                                     onClick={async () => {
-                                      const res = await markOrderDeliveredMutation.mutateAsync({ orderId: o.id })
-                                      if (res.success) {
-                                        toast.success(`Order ${o.order_number} marked as Delivered!`)
-                                        loadData()
+                                      try {
+                                        const res = await markOrderDeliveredMutation.mutateAsync({ orderId: o.id })
+                                        if (res.success) {
+                                          toast.success(`Order ${o.order_number} marked as Delivered`)
+                                          loadData()
+                                        } else {
+                                          toast.error(res.error || 'Failed to mark as delivered')
+                                        }
+                                      } catch (err: any) {
+                                        toast.error(err.message || 'Network error marking order delivered')
                                       }
                                     }}
                                     className="mt-1 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[8px] font-sans font-bold uppercase tracking-wider cursor-pointer shadow-sm"
@@ -1023,10 +1015,16 @@ export default function AdminDispatch() {
                             {activeTab === 'intransit' && (
                               <button
                                 onClick={async () => {
-                                  const res = await markOrderDeliveredMutation.mutateAsync({ orderId: o.id })
-                                  if (res.success) {
-                                    toast.success(`Order ${o.order_number} marked as Delivered!`)
-                                    loadData()
+                                  try {
+                                    const res = await markOrderDeliveredMutation.mutateAsync({ orderId: o.id })
+                                    if (res.success) {
+                                      toast.success(`Order ${o.order_number} marked as Delivered`)
+                                      loadData()
+                                    } else {
+                                      toast.error(res.error || 'Failed to mark as delivered')
+                                    }
+                                  } catch (err: any) {
+                                    toast.error(err.message || 'Network error marking order delivered')
                                   }
                                 }}
                                 className="mt-1 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[8px] font-sans font-bold uppercase tracking-wider cursor-pointer"

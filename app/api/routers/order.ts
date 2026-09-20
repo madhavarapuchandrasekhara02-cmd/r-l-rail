@@ -186,7 +186,7 @@ export const orderRouter = createRouter({
 
           if (isSameState) {
             cgst = Math.round(gstAmount / 2)
-            sgst = Math.round(gstAmount / 2)
+            sgst = gstAmount - cgst
           } else {
             igst = gstAmount
           }

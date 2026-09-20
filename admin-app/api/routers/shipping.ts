@@ -25,6 +25,9 @@ export const shippingRouter = createRouter({
             }
           }
         )
+        if (!res.ok) {
+          throw new Error(`Delhivery API returned status: ${res.status}`)
+        }
         const data = await res.json()
         
         const shipment = data?.ShipmentData?.[0]?.Shipment

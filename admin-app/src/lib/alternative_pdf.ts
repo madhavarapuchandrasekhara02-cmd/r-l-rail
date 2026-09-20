@@ -108,6 +108,9 @@ export function generateAlternativeCourierPDF(orders: any[]) {
     doc.setFontSize(fontSize)
 
     let currentItemY = itemsHeaderY + rowSpacing
+    let itemsSkipped = 0
+    const maxItemY = rowY + cardHeight - 3
+
     order.order_items?.forEach((item: any) => {
       const itemText = getShortItemText(item)
       // Wrap item text to fit inside card margins (cardWidth - 16 = 78mm)
@@ -115,12 +118,21 @@ export function generateAlternativeCourierPDF(orders: any[]) {
       
       wrappedItem.forEach((line: string) => {
         // Guard to prevent printing outside the 89mm box boundary
-        if (currentItemY < rowY + cardHeight - 3) {
+        if (currentItemY < maxItemY - rowSpacing) {
           doc.text(line, colX + 11, currentItemY)
           currentItemY += rowSpacing
+        } else {
+          itemsSkipped++
         }
       })
     })
+
+    // Show truncation indicator if items were skipped
+    if (itemsSkipped > 0) {
+      doc.setFont("helvetica", "bolditalic")
+      doc.setFontSize(7)
+      doc.text(`...+${itemsSkipped} more line(s) — see order details`, colX + 11, maxItemY)
+    }
   })
 
   return doc

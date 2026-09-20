@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, Package, MapPin, Calendar, Clock, AlertCircle, ShoppingBag, Truck, CheckCircle2, ChevronRight, ArrowLeft, RotateCcw, XCircle } from 'lucide-react'
 // Removed direct supabase client import for security hardening
@@ -19,6 +19,11 @@ export default function TrackOrder() {
   const [ordersList, setOrdersList] = useState<any[] | null>(null)
   const [error, setError] = useState('')
   const [submittedQuery, setSubmittedQuery] = useState('')
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const { data: trackData, isLoading: trackLoading, refetch } = trpc.order.track.useQuery(
     { query: submittedQuery },
@@ -79,11 +84,11 @@ export default function TrackOrder() {
   const step5Active = ordStatus === 'delivered' || liveStatus === 'delivered' || dbStatus === 'delivered'
 
   const steps = [
-    { status: 'Order Confirmed', icon: ShoppingBag, active: step1Active, desc: 'Your ritual has been received' },
-    { status: 'Packed', icon: Package, active: step2Active, desc: 'Sandalwood & ritual items packed' },
-    { status: 'Pickup Scheduled', icon: Calendar, active: step3Active, desc: 'Courier scheduled to collect' },
-    { status: 'Dispatched', icon: Truck, active: step4Active, desc: 'Ritual is on the way to you' },
-    { status: 'Delivered', icon: CheckCircle2, active: step5Active, desc: 'Successfully received' }
+    { status: 'Order Confirmed', icon: ShoppingBag, active: step1Active },
+    { status: 'Packed', icon: Package, active: step2Active },
+    { status: 'Pickup Scheduled', icon: Calendar, active: step3Active },
+    { status: 'Dispatched', icon: Truck, active: step4Active },
+    { status: 'Delivered', icon: CheckCircle2, active: step5Active }
   ]
 
   React.useEffect(() => {
@@ -215,8 +220,8 @@ export default function TrackOrder() {
                             </span>
                           </div>
                           
-                          <p className="text-xs text-[#8B7355] font-sans">
-                            Placed on: {new Date(ord.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                          <p className="text-xs text-[#8B7355] mt-1 font-sans">
+                            Placed {mounted ? formatDate(ord.created_at) : '...'}
                           </p>
                           
                           <p className="text-xs text-[#4A3525] font-serif truncate max-w-[280px] md:max-w-md">
@@ -284,7 +289,7 @@ export default function TrackOrder() {
                               <h4 className={`text-[11px] font-bold uppercase tracking-widest ${step.active ? 'text-[#4A3525]' : 'text-[#8B7355]/40'}`}>
                                 {step.status}
                               </h4>
-                              <p className="text-[9px] text-[#8B7355] italic mt-0.5">{step.desc}</p>
+
                             </div>
                             {step.active && i < 4 && steps[i + 1].active && (
                                <div className="absolute left-[18px] top-9 h-6 w-[1px] bg-[#B37943] z-0" />
@@ -309,7 +314,7 @@ export default function TrackOrder() {
                       <div className="flex items-center gap-8 text-[11px] font-sans border-l border-[#EADCC8]/40 pl-8">
                         <div className="flex flex-col">
                           <span className="text-[#8B7355] opacity-60 uppercase tracking-tighter mb-0.5">Ritual Date</span>
-                          <span className="text-[#4A3525] font-bold">{formatDate(order.created_at)}</span>
+                          <span className="text-[#4A3525] font-bold">{mounted ? formatDate(order.created_at) : '...'}</span>
                         </div>
                         <div className="flex flex-col">
                           <span className="text-[#8B7355] opacity-60 uppercase tracking-tighter mb-0.5">Total Value</span>
@@ -338,7 +343,7 @@ export default function TrackOrder() {
 
                     <div className="mt-8 pt-8 border-t border-[#EADCC8]/40">
                       <p className="text-[10px] text-[#8B7355] italic leading-relaxed">
-                        Your ritual artifacts are being handled with the utmost sanctity. Standard delivery across India takes 5-7 business days.
+                        Your product is being delivered to your doorstep. Standard delivery across India takes 5 to 7 business days.
                       </p>
                     </div>
                   </div>

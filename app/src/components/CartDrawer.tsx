@@ -82,7 +82,7 @@ export default function CartDrawer() {
                 <div key={item.variantId} className="flex gap-3 pb-4 border-b border-[#E5C492]/15">
                   <div className="w-16 h-16 bg-[#F0E6D9] rounded-xl overflow-hidden flex-shrink-0">
                     {item.image ? (
-                      <Image src={item.image} alt={item.name} width={64} height={64} unoptimized className="w-full h-full object-cover" />
+                      <Image src={item.image} alt={item.name} width={64} height={64} className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full bg-[#F0E6D9]" />
                     )}
@@ -100,14 +100,14 @@ export default function CartDrawer() {
                         </button>
                         <span className="text-sm font-medium w-6 text-center text-[#4A3525]">{item.quantity}</span>
                         <button
-                          onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
+                          onClick={() => updateQuantity(item.variantId, Math.min(item.quantity + 1, 50))}
                           className="w-7 h-7 flex items-center justify-center text-[#8B7355] hover:text-[#B37943] cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
                       </div>
                       <span className="text-sm font-semibold text-[#4A3525]">
-                        Rs.{item.price * item.quantity}
+                        ₹{item.price * item.quantity}
                       </span>
                     </div>
                   </div>
@@ -131,18 +131,18 @@ export default function CartDrawer() {
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between text-[#8B7355]">
                 <span>Subtotal</span>
-                <span>Rs.{total}</span>
+                <span>₹{total}</span>
               </div>
               <div className="flex justify-between items-center text-[#8B7355]">
                 <span>Delivery Charge</span>
                 <span className="flex items-center gap-2">
-                  <span className="line-through text-gray-400 text-xs">Rs.100</span>
+                  <span className="line-through text-gray-400 text-xs">₹100</span>
                   <span className="text-[#5B8C5A] font-semibold">FREE</span>
                 </span>
               </div>
               <div className="flex justify-between font-semibold text-[#4A3525] text-base pt-2 border-t border-[#E5C492]/20">
                 <span>Total Payable</span>
-                <span>Rs.{total + deliveryCharge}</span>
+                <span>₹{total + deliveryCharge}</span>
               </div>
             </div>
             <button

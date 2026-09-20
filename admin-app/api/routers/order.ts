@@ -199,7 +199,7 @@ export const orderRouter = createRouter({
     .input(z.object({ id: z.string().uuid(), status: ORDER_STATUS_ENUM }))
     .mutation(async ({ input }) => {
       try {
-        // 1. Fetch current status
+        // 1. Fetch current status to check allowed transitions
         const orderResult = await db.query(
           'SELECT status FROM orders WHERE id = $1',
           [input.id]
@@ -218,10 +218,15 @@ export const orderRouter = createRouter({
           })
         }
 
+        // 2. Atomic update to prevent race conditions (H4 fix)
         const updateResult = await db.query(
-          'UPDATE orders SET status = $1, updated_at = $2 WHERE id = $3 RETURNING *',
-          [input.status, new Date().toISOString(), input.id]
+          'UPDATE orders SET status = $1, updated_at = $2 WHERE id = $3 AND status = $4 RETURNING *',
+          [input.status, new Date().toISOString(), input.id, currentStatus]
         )
+
+        if (updateResult.rows.length === 0) {
+          throw new TRPCError({ code: 'CONFLICT', message: 'Order status was modified by another transaction' })
+        }
 
         return { order: updateResult.rows[0] }
       } catch (err: any) {
@@ -316,23 +321,25 @@ export const orderRouter = createRouter({
     .input(z.object({ id: z.string().uuid() }))
     .mutation(async ({ input }) => {
       try {
-        // 1. Delete order items first (due to foreign key constraint)
-        await db.query(
-          'DELETE FROM order_items WHERE order_id = $1',
-          [input.id]
-        )
+        await db.transaction(async (client) => {
+          // 1. Delete order items first (due to foreign key constraint)
+          await client.query(
+            'DELETE FROM order_items WHERE order_id = $1',
+            [input.id]
+          )
 
-        // 2. Delete shipments (due to foreign key constraint)
-        await db.query(
-          'DELETE FROM shipments WHERE order_id = $1',
-          [input.id]
-        )
+          // 2. Delete shipments (due to foreign key constraint)
+          await client.query(
+            'DELETE FROM shipments WHERE order_id = $1',
+            [input.id]
+          )
 
-        // 3. Delete order
-        await db.query(
-          'DELETE FROM orders WHERE id = $1',
-          [input.id]
-        )
+          // 3. Delete order
+          await client.query(
+            'DELETE FROM orders WHERE id = $1',
+            [input.id]
+          )
+        })
 
         return { success: true }
       } catch (err: any) {

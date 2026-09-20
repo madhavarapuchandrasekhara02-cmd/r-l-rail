@@ -35,7 +35,11 @@ function verifyRazorpaySignature(orderId: string, paymentId: string, signature: 
     .createHmac('sha256', RAZORPAY_KEY_SECRET)
     .update(orderId + '|' + paymentId)
     .digest('hex')
-  return generated === signature
+  try {
+    return crypto.timingSafeEqual(Buffer.from(generated, 'utf-8'), Buffer.from(signature, 'utf-8'))
+  } catch {
+    return false // lengths differ
+  }
 }
 
 export const paymentRouter = createRouter({
@@ -52,22 +56,30 @@ export const paymentRouter = createRouter({
         }
         console.log(`[Razorpay initiate] Starting secure price calculation for Order ID: ${input.orderId}`)
 
-        // 1. Fetch the order directly from Database
-        const orderResult = await db.query(
-          'SELECT * FROM orders WHERE id = $1',
-          [input.orderId]
-        )
+        // 1. Fetch the order via a locked transaction to prevent concurrent double-clicks
+        let dbOrder: any
+        let itemsResult: any
+        
+        await db.transaction(async (client) => {
+          const orderResult = await client.query(
+            'SELECT * FROM orders WHERE id = $1 FOR UPDATE',
+            [input.orderId]
+          )
 
-        if (orderResult.rows.length === 0) {
-          throw new Error('Order not found in database')
-        }
-        const dbOrder = orderResult.rows[0]
+          if (orderResult.rows.length === 0) {
+            throw new Error('Order not found in database')
+          }
+          dbOrder = orderResult.rows[0]
 
-        // Fetch associated order items
-        const itemsResult = await db.query(
-          'SELECT * FROM order_items WHERE order_id = $1',
-          [input.orderId]
-        )
+          // Fetch associated order items
+          itemsResult = await client.query(
+            'SELECT * FROM order_items WHERE order_id = $1',
+            [input.orderId]
+          )
+        })
+
+        // Fetch associated order items inside the transaction is already done
+
         dbOrder.order_items = itemsResult.rows
 
         if (dbOrder.status !== 'Pending') {
@@ -106,8 +118,8 @@ export const paymentRouter = createRouter({
 
         // 4. Update the order total and the razorpay order reference in Database
         await db.query(
-          'UPDATE orders SET total = $1, payment_method = $2, updated_at = $3 WHERE id = $4',
-          [calculatedTotal, `razorpay_order:${order.id}`, new Date().toISOString(), input.orderId]
+          'UPDATE orders SET total = $1, payment_method = $2, razorpay_order_id = $3, updated_at = $4 WHERE id = $5',
+          [calculatedTotal, 'Razorpay', order.id, new Date().toISOString(), input.orderId]
         )
 
         return {
@@ -155,7 +167,7 @@ export const paymentRouter = createRouter({
 
         // Concurrency Guard Check: Check if order status is already Paid/Shipped/Delivered to prevent double-writes under load
         const orderResult = await db.query(
-          'SELECT status, payment_method FROM orders WHERE id = $1',
+          'SELECT status, razorpay_order_id FROM orders WHERE id = $1',
           [input.orderId]
         )
 
@@ -170,7 +182,7 @@ export const paymentRouter = createRouter({
         }
 
         // Cryptographic Order Association Assert (Bypass Mitigation)
-        if (dbOrder.payment_method !== `razorpay_order:${input.razorpayOrderId}`) {
+        if (dbOrder.razorpay_order_id !== input.razorpayOrderId) {
           console.warn('[Razorpay verifyPayment] Order substitution attempt detected!')
           return {
             success: false,
@@ -180,8 +192,8 @@ export const paymentRouter = createRouter({
 
         // Update order status to Paid securely (Atomic status lock check)
         const updateResult = await db.query(
-          "UPDATE orders SET status = $1, payment_method = $2, updated_at = $3 WHERE id = $4 AND status = 'Pending'",
-          ['Paid', `razorpay:${input.razorpayPaymentId}`, new Date().toISOString(), input.orderId]
+          "UPDATE orders SET status = $1, razorpay_payment_id = $2, updated_at = $3 WHERE id = $4 AND status = 'Pending'",
+          ['Paid', input.razorpayPaymentId, new Date().toISOString(), input.orderId]
         )
 
         if (updateResult.rowCount === 0) {

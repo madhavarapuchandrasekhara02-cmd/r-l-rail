@@ -235,22 +235,24 @@ export const dispatchRouter = createRouter({
                 reason,
               })
 
-              // Persist unserviceable state directly in the database
-              await db.query(
-                'DELETE FROM shipments WHERE order_id = $1',
-                [correspondingOrder.id]
-              )
-              
-              await db.query(
-                'INSERT INTO shipments (order_id, waybill, tracking_status, tracking_url, shipped_at) VALUES ($1, $2, $3, $4, $5)',
-                [
-                  correspondingOrder.id,
-                  'UNSERVICEABLE',
-                  'Pincode not serviceable',
-                  null,
-                  new Date().toISOString()
-                ]
-              )
+              // Persist unserviceable state securely in a transaction
+              await db.transaction(async (client) => {
+                await client.query(
+                  'DELETE FROM shipments WHERE order_id = $1',
+                  [correspondingOrder.id]
+                )
+                
+                await client.query(
+                  'INSERT INTO shipments (order_id, waybill, tracking_status, tracking_url, shipped_at) VALUES ($1, $2, $3, $4, $5)',
+                  [
+                    correspondingOrder.id,
+                    'UNSERVICEABLE',
+                    'Pincode not serviceable',
+                    null,
+                    new Date().toISOString()
+                  ]
+                )
+              })
             }
           }
 
@@ -270,10 +272,14 @@ export const dispatchRouter = createRouter({
               
               // Move all successful packages back to errors array since they rolled back
               for (const pkg of dbShipments) {
-                const correspondingOrder = orderMap[pkg.refnum] || { order_number: 'Unknown' }
+                // The orderMap is keyed by order_number (refnum), not order_id.
+                // However, in dbShipments we only saved order_id. So we need to look it up differently,
+                // or simply pass back the waybill/refnum. We can find it from the original successfulPackages list.
+                const originalPkg = successfulPackages.find(p => p.orderId === pkg.order_id)
+                const orderNumber = originalPkg ? originalPkg.orderNumber : 'Unknown'
                 errors.push({
                   orderId: pkg.order_id,
-                  orderNumber: correspondingOrder.order_number,
+                  orderNumber: orderNumber,
                   reason: `Database transaction rolled back: ${errMsg}`
                 })
               }
@@ -339,12 +345,6 @@ export const dispatchRouter = createRouter({
 
         if (!order) throw new Error('Order not found')
 
-        // 1. Delete any temporary unserviceable tagging shipments
-        await db.query(
-          "DELETE FROM shipments WHERE order_id = $1 AND waybill = 'UNSERVICEABLE'",
-          [input.orderId]
-        )
-
         const rawWaybill = input.waybill?.trim()
         const isManualDefault = !rawWaybill || rawWaybill.startsWith('MANUAL-')
         const waybill = isManualDefault ? (rawWaybill || `MANUAL-${order.order_number}`) : rawWaybill
@@ -353,24 +353,32 @@ export const dispatchRouter = createRouter({
         const courierPartner = isManualDefault ? (input.courierPartner || 'Manual') : 'DTDC'
         const trackingUrl = isManualDefault ? (input.trackingUrl || null) : 'https://www.dtdc.com/track-your-shipment/'
 
-        // 2. Insert DTDC/Manual courier shipment record
-        await db.query(
-          'INSERT INTO shipments (order_id, waybill, tracking_status, tracking_url, courier_partner, shipped_at) VALUES ($1, $2, $3, $4, $5, $6)',
-          [
-            input.orderId,
-            waybill,
-            'Shipped',
-            trackingUrl,
-            courierPartner,
-            new Date().toISOString()
-          ]
-        )
+        await db.transaction(async (client) => {
+          // 1. Delete any temporary unserviceable tagging shipments
+          await client.query(
+            "DELETE FROM shipments WHERE order_id = $1 AND waybill = 'UNSERVICEABLE'",
+            [input.orderId]
+          )
 
-        // 3. Update order status directly to Shipped (In Transit)
-        await db.query(
-          'UPDATE orders SET status = $1, updated_at = $2 WHERE id = $3',
-          ['Shipped', new Date().toISOString(), input.orderId]
-        )
+          // 2. Insert DTDC/Manual courier shipment record
+          await client.query(
+            'INSERT INTO shipments (order_id, waybill, tracking_status, tracking_url, courier_partner, shipped_at) VALUES ($1, $2, $3, $4, $5, $6)',
+            [
+              input.orderId,
+              waybill,
+              'Shipped',
+              trackingUrl,
+              courierPartner,
+              new Date().toISOString()
+            ]
+          )
+
+          // 3. Update order status directly to Shipped (In Transit)
+          await client.query(
+            'UPDATE orders SET status = $1, updated_at = $2 WHERE id = $3',
+            ['Shipped', new Date().toISOString(), input.orderId]
+          )
+        })
 
         return { success: true, waybill }
       } catch (err: any) {
@@ -409,10 +417,16 @@ export const dispatchRouter = createRouter({
 
       if (expiredShipments && expiredShipments.length > 0) {
         const orderIdsToDeliver = expiredShipments.map(s => s.order_id)
-        await db.query(
-          "UPDATE orders SET status = 'Delivered', updated_at = $1 WHERE id = ANY($2) AND status IN ('Shipped', 'Packed')",
-          [new Date().toISOString(), orderIdsToDeliver]
-        )
+        await db.transaction(async (client) => {
+          await client.query(
+            "UPDATE orders SET status = 'Delivered', updated_at = $1 WHERE id = ANY($2) AND status IN ('Shipped', 'Packed')",
+            [new Date().toISOString(), orderIdsToDeliver]
+          )
+          await client.query(
+            "UPDATE shipments SET tracking_status = 'Delivered' WHERE order_id = ANY($1)",
+            [orderIdsToDeliver]
+          )
+        })
       }
     } catch (simulationErr) {
       console.error('[Dispatch] Auto-delivery simulation failed:', simulationErr)
@@ -458,14 +472,16 @@ export const dispatchRouter = createRouter({
       try {
         const now = new Date().toISOString()
         // Update both tables atomically so they stay in sync
-        await db.query(
-          "UPDATE orders SET status = 'Delivered', updated_at = $1 WHERE id = $2",
-          [now, input.orderId]
-        )
-        await db.query(
-          "UPDATE shipments SET tracking_status = 'Delivered' WHERE order_id = $1",
-          [input.orderId]
-        )
+        await db.transaction(async (client) => {
+          await client.query(
+            "UPDATE orders SET status = 'Delivered', updated_at = $1 WHERE id = $2",
+            [now, input.orderId]
+          )
+          await client.query(
+            "UPDATE shipments SET tracking_status = 'Delivered' WHERE order_id = $1",
+            [input.orderId]
+          )
+        })
         return { success: true }
       } catch (err: any) {
         console.error('[Dispatch] markOrderDelivered error:', err)
@@ -512,6 +528,11 @@ export const dispatchRouter = createRouter({
           }
         )
 
+        if (!res.ok) {
+          const errorText = await res.text().catch(() => 'Unknown error')
+          console.error(`[Dispatch] Delhivery pickup API returned ${res.status}:`, errorText)
+          return { success: false, error: `Delhivery pickup API error (${res.status})` }
+        }
         const pickupRes = await res.json()
         console.log('[Dispatch] Pickup response:', JSON.stringify(pickupRes, null, 2))
 
@@ -583,6 +604,10 @@ export const dispatchRouter = createRouter({
             headers: { 'Authorization': `Token ${DELHIVERY_API_TOKEN}` }
           })
           
+          if (!res.ok) {
+            console.error(`[Dispatch] Delhivery tracking API returned ${res.status}`)
+            continue
+          }
           const data = await res.json()
           if (!data || !data.ShipmentData) continue
 
@@ -605,22 +630,31 @@ export const dispatchRouter = createRouter({
           }
         }
 
-        // 4. Multi-SQL Array Update
+        // 4. Multi-SQL Array Update atomically via transaction
         let hasChanges = false
         const now = new Date().toISOString()
         
-        if (shippedIds.length > 0) {
-          await db.query("UPDATE orders SET status = 'Shipped', updated_at = $1 WHERE id = ANY($2) AND status != 'Shipped'", [now, shippedIds])
-          hasChanges = true
-        }
-        if (deliveredIds.length > 0) {
-          await db.query("UPDATE orders SET status = 'Delivered', updated_at = $1 WHERE id = ANY($2) AND status != 'Delivered'", [now, deliveredIds])
-          hasChanges = true
-        }
-        if (rtoIds.length > 0) {
-          await db.query("UPDATE orders SET status = 'RTO', updated_at = $1 WHERE id = ANY($2) AND status != 'RTO'", [now, rtoIds])
-          hasChanges = true
-        }
+        await db.transaction(async (client) => {
+          if (shippedIds.length > 0) {
+            // Update order status only if it isn't already Shipped
+            await client.query("UPDATE orders SET status = 'Shipped' WHERE id = ANY($1) AND status != 'Shipped'", [shippedIds])
+            // Update shipment tracking status
+            await client.query("UPDATE shipments SET tracking_status = 'In Transit' WHERE order_id = ANY($1)", [shippedIds])
+            // Always update order updated_at so it doesn't get stuck in the oldest 100 loop
+            await client.query("UPDATE orders SET updated_at = $1 WHERE id = ANY($2)", [now, shippedIds])
+            hasChanges = true
+          }
+          if (deliveredIds.length > 0) {
+            await client.query("UPDATE orders SET status = 'Delivered', updated_at = $1 WHERE id = ANY($2) AND status != 'Delivered'", [now, deliveredIds])
+            await client.query("UPDATE shipments SET tracking_status = 'Delivered' WHERE order_id = ANY($1)", [deliveredIds])
+            hasChanges = true
+          }
+          if (rtoIds.length > 0) {
+            await client.query("UPDATE orders SET status = 'RTO', updated_at = $1 WHERE id = ANY($2) AND status != 'RTO'", [now, rtoIds])
+            await client.query("UPDATE shipments SET tracking_status = 'RTO' WHERE order_id = ANY($1)", [rtoIds])
+            hasChanges = true
+          }
+        })
 
         return { success: true, hasChanges }
       } catch (err: any) {

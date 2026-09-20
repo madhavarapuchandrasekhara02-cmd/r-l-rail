@@ -9,11 +9,20 @@ const RATE_LIMIT_MAX = 60; // Max requests per window
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute window
 
 export function middleware(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || '127.0.0.1';
+  const ip = (request as any).ip || request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || '127.0.0.1';
   const now = Date.now();
 
+  // Prevent memory leak by probabilistically cleaning up expired IP entries (5% chance per request)
+  if (Math.random() < 0.05) {
+    for (const [key, val] of ipRequestCounts.entries()) {
+      if (val.expiresAt < now) {
+        ipRequestCounts.delete(key);
+      }
+    }
+  }
+
   // Rate Limiter Check (Targeting /api routes primarily)
-  if (request.nextUrl.pathname.startsWith('/api')) {
+  if (request.nextUrl.pathname.startsWith('/api') && !request.nextUrl.pathname.startsWith('/api/webhooks')) {
     const rateLimitState = ipRequestCounts.get(ip) || { count: 0, expiresAt: now + RATE_LIMIT_WINDOW_MS };
     
     if (now > rateLimitState.expiresAt) {
@@ -37,7 +46,7 @@ export function middleware(request: NextRequest) {
 
   // Apply Strict Security Headers
   response.headers.set('X-Content-Type-Options', 'nosniff');
-  response.headers.set('X-Frame-Options', 'DENY');
+  response.headers.set('X-Frame-Options', 'SAMEORIGIN');
   response.headers.set('X-XSS-Protection', '1; mode=block');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.headers.set(
@@ -56,7 +65,7 @@ export function middleware(request: NextRequest) {
     "default-src 'self'",
 
     // Scripts: self + Razorpay checkout SDK + Google Analytics/Tag Manager + YouTube API + Cloudflare Insights
-    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://checkout.razorpay.com https://cdn.razorpay.com https://api.razorpay.com https://api.razorpay.in https://www.googletagmanager.com https://www.google-analytics.com https://www.youtube.com https://s.ytimg.com https://static.cloudflareinsights.com",
+    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://razorpay.com https://*.razorpay.com https://*.razorpay.in https://www.googletagmanager.com https://www.google-analytics.com https://www.youtube.com https://s.ytimg.com https://static.cloudflareinsights.com",
 
     // Styles: self + inline (required by Next.js) + Google Fonts CSS
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
@@ -68,10 +77,10 @@ export function middleware(request: NextRequest) {
     "font-src 'self' data: https://fonts.gstatic.com https://frontend-cdn.perplexity.ai",
 
     // XHR/Fetch: self + Razorpay API + Delhivery API + Google Analytics + Postal Pincode API + Cloudflare Insights
-    "connect-src 'self' https://*.razorpay.com https://*.razorpay.in https://staging-express.delhivery.com https://track.delhivery.com https://www.google-analytics.com https://www.googletagmanager.com https://api.postalpincode.in https://cloudflareinsights.com https://static.cloudflareinsights.com",
+    "connect-src 'self' https://razorpay.com https://*.razorpay.com https://*.razorpay.in https://staging-express.delhivery.com https://track.delhivery.com https://www.google-analytics.com https://www.googletagmanager.com https://api.postalpincode.in https://cloudflareinsights.com https://static.cloudflareinsights.com",
 
     // Frames: Razorpay checkout modal + YouTube embedded videos + Google Maps embed
-    "frame-src 'self' https://*.razorpay.com https://*.razorpay.in https://www.youtube.com https://maps.google.com https://www.google.com https://maps.googleapis.com",
+    "frame-src 'self' https://razorpay.com https://*.razorpay.com https://*.razorpay.in https://www.youtube.com https://maps.google.com https://www.google.com https://maps.googleapis.com",
 
     // Block all object/embed/base/form targets not explicitly needed
     "object-src 'none'",

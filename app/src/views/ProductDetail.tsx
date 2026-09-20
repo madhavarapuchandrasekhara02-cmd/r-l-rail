@@ -87,7 +87,7 @@ export default function ProductDetail({ initialProduct }: { initialProduct?: any
               <div className="flex lg:flex-col gap-3 overflow-x-auto lg:overflow-y-auto no-scrollbar py-2 lg:py-0 lg:w-20 lg:h-[600px]">
                 {images.map((img: string, i: number) => (
                   <button key={i} onClick={() => setActiveImage(i)} className={`flex-shrink-0 w-16 h-16 lg:w-20 lg:h-20 rounded-xl overflow-hidden border-2 transition-colors cursor-pointer ${activeImage === i ? 'border-[#B37943]' : 'border-transparent opacity-60 hover:opacity-100'}`}>
-                    <Image src={getThumbnailImage(img)} alt="Thumbnail" width={80} height={80} quality={95} sizes="80px" unoptimized className="w-full h-full object-cover" />
+                    <Image src={getThumbnailImage(img)} alt="Thumbnail" width={80} height={80} quality={95} sizes="80px" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -117,7 +117,6 @@ export default function ProductDetail({ initialProduct }: { initialProduct?: any
                       fill
                       priority={i === 0} 
                       quality={95}
-                      unoptimized
                       className="object-cover pointer-events-none" 
                     />
                   </div>
@@ -171,7 +170,7 @@ export default function ProductDetail({ initialProduct }: { initialProduct?: any
               </div>
               <span className="text-sm text-[#8B7355]">{product.rating || '4.5'}</span>
             </div>
-            <div className="text-2xl font-bold text-[#4A3525] mb-4 font-sans">Rs.{selectedVariant?.price || 0}</div>
+            <div className="text-2xl font-bold text-[#4A3525] mb-4 font-sans">₹{selectedVariant?.price || 0}</div>
             
             {isOutOfStock && (
               <div className="flex items-center gap-2 mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-xl">
@@ -190,7 +189,7 @@ export default function ProductDetail({ initialProduct }: { initialProduct?: any
                 <div className={`flex flex-wrap gap-2 ${isOutOfStock ? 'pointer-events-none opacity-50' : ''}`}>
                   {product.variants.map((variant: ProductVariant) => (
                     <button key={variant.id} onClick={() => setSelectedVariant(variant)} className={`px-4 py-2 rounded-xl text-sm font-medium border-[1.5px] transition-all duration-250 cursor-pointer ${selectedVariant?.id === variant.id ? 'border-[#B37943] bg-[#B37943]/5 text-[#B37943]' : 'border-[#E5C492]/30 text-[#8B7355] hover:border-[#B37943]/50'}`}>
-                      {variant.size_label} - Rs.{variant.price}
+                      {variant.size_label} - ₹{variant.price}
                     </button>
                   ))}
                 </div>
@@ -203,7 +202,7 @@ export default function ProductDetail({ initialProduct }: { initialProduct?: any
                 <div className="flex items-center border border-[#E5C492]/30 rounded-xl bg-white/50">
                   <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-10 h-10 flex items-center justify-center text-[#8B7355] hover:text-[#B37943] cursor-pointer"><Minus className="w-4 h-4" /></button>
                   <span className="w-12 text-center text-sm font-medium text-[#4A3525]">{quantity}</span>
-                  <button onClick={() => setQuantity(quantity + 1)} className="w-10 h-10 flex items-center justify-center text-[#8B7355] hover:text-[#B37943] cursor-pointer"><Plus className="w-4 h-4" /></button>
+                  <button onClick={() => setQuantity(prev => Math.min(prev + 1, 50))} className="w-10 h-10 flex items-center justify-center text-[#8B7355] hover:text-[#B37943] cursor-pointer"><Plus className="w-4 h-4" /></button>
                 </div>
               </div>
             </div>

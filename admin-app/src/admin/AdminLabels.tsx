@@ -26,12 +26,13 @@ export default function AdminLabels() {
   const filteredShipments = useMemo(() => {
     if (!shipments) return []
     const q = searchQuery.toLowerCase()
-    return shipments.filter((s: any) => 
-      !q ||
-      s.waybill?.toLowerCase().includes(q) ||
-      s.order_number?.toLowerCase().includes(q) ||
-      s.order_id?.toLowerCase().includes(q)
-    )
+    return shipments.filter((s: any) => {
+      if (s.waybill === 'UNSERVICEABLE' || s.waybill?.startsWith('MANUAL-')) return false;
+      return !q ||
+        s.waybill?.toLowerCase().includes(q) ||
+        s.order_number?.toLowerCase().includes(q) ||
+        s.order_id?.toLowerCase().includes(q);
+    })
   }, [shipments, searchQuery])
 
   const toggleWaybill = (waybill: string) => {
@@ -43,7 +44,12 @@ export default function AdminLabels() {
 
   // Helper to securely trigger PDF downloads bypassing popup blockers & cookie limits on mobile
   const triggerLabelDownload = async (waybills: string[]) => {
-    await downloadBulkLabels(waybills)
+    try {
+      await downloadBulkLabels(waybills)
+    } catch (err) {
+      console.error('Download failed', err)
+      toast.error('Download failed')
+    }
   }
 
   const handleDownloadBatch = () => {

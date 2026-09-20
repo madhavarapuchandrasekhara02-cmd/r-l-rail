@@ -13,7 +13,15 @@ type PackingItem = {
 export default function AdminPacking() {
   const { data, isLoading, refetch } = trpc.order.getPackingList.useQuery()
   const [items, setItems] = useState<PackingItem[]>([])
-  const [packedItems, setPackedItems] = useState<Record<string, boolean>>({})
+  const [packedItems, setPackedItems] = useState<Record<string, boolean>>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('packing-checklist')
+        return saved ? JSON.parse(saved) : {}
+      } catch { return {} }
+    }
+    return {}
+  })
 
   const loading = isLoading
 
@@ -23,8 +31,24 @@ export default function AdminPacking() {
     }
   }, [data])
 
+  // Persist checklist state to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem('packing-checklist', JSON.stringify(packedItems))
+    } catch {}
+  }, [packedItems])
+
   const togglePacked = (key: string) => {
     setPackedItems(prev => ({ ...prev, [key]: !prev[key] }))
+  }
+
+  const handleRefresh = () => {
+    refetch()
+  }
+
+  const handleClearChecklist = () => {
+    setPackedItems({})
+    localStorage.removeItem('packing-checklist')
   }
 
   const handlePrint = () => {
@@ -44,6 +68,20 @@ export default function AdminPacking() {
           </p>
         </div>
         <div className="flex gap-2 shrink-0">
+          <button 
+            onClick={handleClearChecklist}
+            disabled={loading || packedCount === 0}
+            className="flex items-center gap-2 px-4 py-2.5 bg-white border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold rounded-xl transition-all shadow-sm disabled:opacity-50"
+          >
+            Clear List
+          </button>
+          <button 
+            onClick={handleRefresh}
+            disabled={loading}
+            className="flex items-center gap-2 px-4 py-2.5 bg-white border border-[#E5C492] text-[#4A3525] hover:bg-[#FAF9F6] text-xs font-semibold rounded-xl transition-all shadow-sm disabled:opacity-50"
+          >
+            Refresh
+          </button>
           <button 
             onClick={handlePrint}
             disabled={loading || sortedItems.length === 0}

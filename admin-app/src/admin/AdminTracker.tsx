@@ -59,7 +59,7 @@ export default function AdminTracker() {
   const step2Active = ['packed', 'shipped', 'delivered'].includes(ordStatus) || ['packed', 'shipped', 'delivered'].includes(dbStatus)
   const step3Active = 
     ['shipped', 'delivered'].includes(ordStatus) || 
-    !!waybill || 
+    !!order?.pickup_date || 
     shipment?.pickup_status?.toLowerCase() === 'scheduled' || 
     !!shipment?.pickup_scheduled_time
   const step4Active = 

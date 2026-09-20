@@ -54,7 +54,11 @@ export default function AdminOrders() {
 
   // Helper to securely trigger PDF downloads bypassing popup blockers & cookie limits on mobile
   const triggerLabelDownload = async (waybills: string[]) => {
-    await downloadBulkLabels(waybills)
+    try {
+      await downloadBulkLabels(waybills)
+    } catch (err) {
+      console.error('Download failed', err)
+    }
   }
 
   async function fetchOrders() {
@@ -74,7 +78,7 @@ export default function AdminOrders() {
 
       // Update selectedOrder if it was active
       if (selectedOrder?.id === orderId) {
-        setSelectedOrder(res.order)
+        setSelectedOrder((prev: any) => prev ? { ...prev, ...res.order } : res.order)
       }
       toast.success(`Order status updated to ${newStatus}`)
     } catch (err: any) {

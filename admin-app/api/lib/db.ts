@@ -41,14 +41,12 @@ async function runMigration(): Promise<void> {
   try {
     await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS pickup_date VARCHAR(50);`)
     console.log('[DB Migrate] ✅ pickup_date column ready')
-  } catch (e: any) {
-    console.error('[DB Migrate] pickup_date migration failed:', e.message)
-  }
-  try {
     await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS pickup_time VARCHAR(50);`)
     console.log('[DB Migrate] ✅ pickup_time column ready')
   } catch (e: any) {
-    console.error('[DB Migrate] pickup_time migration failed:', e.message)
+    console.error('[DB Migrate] migration failed:', e.message)
+    globalForDb.migrationPromise = undefined;
+    throw e;
   }
 }
 
@@ -59,8 +57,25 @@ function ensureMigration(): Promise<void> {
   return globalForDb.migrationPromise
 }
 
+async function transaction<T>(callback: (client: { query: (text: string, params?: any[]) => Promise<any> }) => Promise<T>): Promise<T> {
+  const pool = getPool()
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const result = await callback({ query: (text, params) => client.query(text, params) })
+    await client.query('COMMIT')
+    return result
+  } catch (err) {
+    await client.query('ROLLBACK')
+    throw err
+  } finally {
+    client.release()
+  }
+}
+
 export const db = {
   query: (text: string, params?: any[]) => getPool().query(text, params),
+  transaction,
   /** Await this before any query that touches pickup_date / pickup_time */
   ensureMigration,
 }
