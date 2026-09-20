@@ -411,8 +411,6 @@ export const dispatchRouter = createRouter({
     }),
 
   getRecentShipments: adminQuery.query(async () => {
-    // Ensure pickup_date/pickup_time columns exist before querying them
-    await db.ensureMigration()
 
     // Background simulation: mark manual shipments older than 6 days as Delivered
     try {
@@ -548,7 +546,6 @@ export const dispatchRouter = createRouter({
         // Stamp pickup date/time into database (safe: migration guaranteed above)
         if (input.orderIds.length > 0) {
           try {
-            await db.ensureMigration()
             // Convert to human-readable format for frontend display
             const [year, month, day] = input.pickupDate.split('-')
             const displayDate = `${day}/${month}/${year}`
