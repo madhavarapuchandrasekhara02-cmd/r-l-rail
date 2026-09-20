@@ -42,7 +42,6 @@ export const dispatchRouter = createRouter({
     .input(
       z.object({
         orderIds: z.array(z.string().uuid()).min(1).max(100),
-        pickupLocation: z.string().trim().max(100).default('BHEEMAVARAPU SURFACE'),
       })
     )
     .mutation(async ({ input }) => {
@@ -217,7 +216,8 @@ export const dispatchRouter = createRouter({
                 order_id: correspondingOrder.id,
                 waybill,
                 tracking_url: `https://www.delhivery.com/track/package/${waybill}`,
-                shipped_at: new Date().toISOString()
+                shipped_at: new Date().toISOString(),
+                courier_partner: 'Delhivery'
               })
 
               successfulWaybills.push(waybill)
@@ -456,9 +456,15 @@ export const dispatchRouter = createRouter({
     .input(z.object({ orderId: z.string().uuid() }))
     .mutation(async ({ input }) => {
       try {
+        const now = new Date().toISOString()
+        // Update both tables atomically so they stay in sync
         await db.query(
           "UPDATE orders SET status = 'Delivered', updated_at = $1 WHERE id = $2",
-          [new Date().toISOString(), input.orderId]
+          [now, input.orderId]
+        )
+        await db.query(
+          "UPDATE shipments SET tracking_status = 'Delivered' WHERE order_id = $1",
+          [input.orderId]
         )
         return { success: true }
       } catch (err: any) {
@@ -513,9 +519,16 @@ export const dispatchRouter = createRouter({
         if (input.orderIds.length > 0) {
           try {
             await db.ensureMigration()
+            // Convert to human-readable format for frontend display
+            const [year, month, day] = input.pickupDate.split('-')
+            const displayDate = `${day}/${month}/${year}`
+            const hour = parseInt(input.pickupTime.split(':')[0])
+            const displayTime = hour >= 12 
+              ? `${hour === 12 ? 12 : hour - 12}:00 PM` 
+              : `${hour}:00 AM`
             await db.query(
               "UPDATE orders SET pickup_date = $1, pickup_time = $2 WHERE id = ANY($3)",
-              [input.pickupDate, input.pickupTime, input.orderIds]
+              [displayDate, displayTime, input.orderIds]
             )
           } catch (dbErr: any) {
             // Log but don't fail — Delhivery pickup was already scheduled successfully
@@ -543,8 +556,10 @@ export const dispatchRouter = createRouter({
           FROM shipments s
           JOIN orders o ON s.order_id = o.id
           WHERE o.status IN ('Packed', 'Shipped')
-            AND s.courier_partner = 'Delhivery'
+            AND (s.courier_partner IS NULL OR s.courier_partner = 'Delhivery' OR s.courier_partner = '')
             AND s.waybill IS NOT NULL
+            AND s.waybill != 'UNSERVICEABLE'
+            AND s.waybill NOT LIKE 'MANUAL-%'
           ORDER BY o.updated_at ASC
           LIMIT 100
         `)

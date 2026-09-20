@@ -73,7 +73,7 @@ export default function AdminDispatch() {
   const syncDelhiveryTrackingMutation = trpc.dispatch.syncDelhiveryTracking.useMutation()
   const deleteOrderMutation = trpc.order.delete.useMutation()
 
-  const { data: listData, refetch: refetchOrders, isLoading: isLoadingOrders } = trpc.order.list.useQuery({ limit: 10000 })
+  const { data: listData, refetch: refetchOrders, isLoading: isLoadingOrders } = trpc.order.list.useQuery({ limit: 500 })
   const { data: shipmentsData, refetch: refetchShipments, isLoading: isLoadingShipments } = trpc.dispatch.getRecentShipments.useQuery()
 
   useEffect(() => {
