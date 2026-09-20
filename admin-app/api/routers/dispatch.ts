@@ -287,6 +287,15 @@ export const dispatchRouter = createRouter({
               successfulWaybills.length = 0
             } else {
               console.log(`[Dispatch] Database transaction completed. Updated ${rpcRes.updated_count} records.`)
+              
+              // Update pickup_date and pickup_time for successful orders
+              if (input.pickupDate) {
+                const orderIdsToUpdate = dbShipments.map(s => s.order_id)
+                await db.query(
+                  'UPDATE orders SET pickup_date = $1, pickup_time = $2 WHERE id = ANY($3)',
+                  [input.pickupDate, input.pickupTime || '', orderIdsToUpdate]
+                )
+              }
             }
           }
         } else if (delhiveryResponse?.rmk) {
