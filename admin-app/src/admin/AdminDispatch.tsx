@@ -225,7 +225,8 @@ export default function AdminDispatch() {
     setSelectedOrderIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
   }
   const toggleAll = () => {
-    setSelectedOrderIds(prev => prev.length === currentList.length ? [] : currentList.map(o => o.id))
+    const availableOrders = currentList.filter(o => !o.pickup_date)
+    setSelectedOrderIds(prev => prev.length === availableOrders.length && availableOrders.length > 0 ? [] : availableOrders.map(o => o.id))
   }
 
 
@@ -650,7 +651,7 @@ export default function AdminDispatch() {
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 w-full md:w-auto">
           <div className="flex items-center justify-between sm:justify-start gap-3 w-full sm:w-auto">
             <div className="flex items-center gap-3">
-              <input type="checkbox" checked={selectedOrderIds.length > 0 && selectedOrderIds.length === currentList.length} onChange={toggleAll} className="rounded border-[#E5C492] text-[#4A3525] focus:ring-[#4A3525] cursor-pointer w-5 h-5 md:w-4 md:h-4" />
+              <input type="checkbox" checked={selectedOrderIds.length > 0 && selectedOrderIds.length === currentList.filter(o => !o.pickup_date).length} onChange={toggleAll} className="rounded border-[#E5C492] text-[#4A3525] focus:ring-[#4A3525] cursor-pointer w-5 h-5 md:w-4 md:h-4" />
               <span className="text-xs font-bold text-[#4A3525] uppercase tracking-widest font-sans">{selectedOrderIds.length} Selected</span>
             </div>
             
@@ -760,25 +761,35 @@ export default function AdminDispatch() {
               return (
                 <div 
                   key={o.id} 
-                  onClick={() => toggleOrder(o.id)}
-                  className={`p-3.5 sm:p-4 flex items-start gap-3 transition-colors cursor-pointer border-b border-[#FAF3E8] ${
+                  onClick={() => { if (!o.pickup_date) toggleOrder(o.id) }}
+                  className={`p-3.5 sm:p-4 flex items-start gap-3 transition-colors ${o.pickup_date ? 'opacity-70' : 'cursor-pointer'} border-b border-[#FAF3E8] ${
                     isManualShipment 
                       ? 'bg-rose-50/40 border-l-4 border-l-rose-400 font-medium' 
-                      : 'hover:bg-[#FAF9F6]/30'
+                      : o.pickup_date ? 'bg-white' : 'hover:bg-[#FAF9F6]/30'
                   } ${selectedOrderIds.includes(o.id) ? 'bg-[#FAF3E8]/50' : ''}`}
                 >
                   <input 
                     type="checkbox" 
+                    disabled={!!o.pickup_date}
                     checked={selectedOrderIds.includes(o.id)} 
                     onChange={(e) => {
                       e.stopPropagation();
-                      toggleOrder(o.id);
+                      if (!o.pickup_date) toggleOrder(o.id);
                     }} 
-                    className="mt-1 rounded border-[#E5C492] text-[#4A3525] focus:ring-[#4A3525] cursor-pointer shrink-0 w-5 h-5" 
+                    className="mt-1 rounded border-[#E5C492] text-[#4A3525] focus:ring-[#4A3525] cursor-pointer shrink-0 w-5 h-5 disabled:opacity-50 disabled:cursor-not-allowed" 
+                    title={o.pickup_date ? "Already Scheduled" : ""}
                   />
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#4A3525] truncate">{o.order_number}</span>
+                      <div className="flex items-center gap-2 overflow-hidden">
+                        <span className="text-xs font-bold text-[#4A3525] truncate">{o.order_number}</span>
+                        {o.pickup_date && (
+                          <span className="shrink-0 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-1">
+                            <span className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
+                            Scheduled: {o.pickup_date} at {o.pickup_time}
+                          </span>
+                        )}
+                      </div>
                       <span className={`text-[9px] font-bold font-sans uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0 ${
                         o.status === 'Packed' ? 'bg-orange-50 text-orange-700 border-orange-100' :
                         o.status === 'Shipped' ? 'bg-blue-50 text-blue-700 border-blue-100' :

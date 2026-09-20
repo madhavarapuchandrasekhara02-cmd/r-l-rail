@@ -533,27 +533,38 @@ export default function TrackOrder() {
                         <p className="text-sm text-[#8B7355] italic">Syncing live scanner activity log...</p>
                       </div>
                     ) : trackingData?.success ? (
-                      <div className="relative pl-6 space-y-8 max-h-[400px] overflow-y-auto custom-scrollbar">
-                        <div className="absolute left-[5px] top-2 bottom-2 w-[1px] bg-[#EADCC8]/40" />
-                        
-                        {trackingData.activity?.map((scan: any, sIdx: number) => (
-                          <div key={sIdx} className="relative flex gap-6 items-start group">
-                            {/* Bullet dot */}
-                            <div className={`w-3.5 h-3.5 rounded-full absolute left-[-2px] border-2 border-white shadow-sm transition-all duration-300 ${sIdx === 0 ? 'bg-[#B37943] scale-125' : 'bg-[#EADCC8]'}`} />
-                            
-                            <div className="pl-6 flex-1 grid md:grid-cols-3 gap-3 items-center">
-                              <div>
-                                <span className={`text-xs font-bold uppercase tracking-wider ${sIdx === 0 ? 'text-[#B37943]' : 'text-[#4A3525]'}`}>{scan.status}</span>
-                              </div>
-                              <div className="flex items-center gap-1.5 text-xs text-[#8B7355]">
-                                <MapPin className="w-3.5 h-3.5 text-[#B37943]/60" /> {scan.location}
-                              </div>
-                              <div className="text-[10px] text-gray-400 font-mono md:text-right">
-                                {scan.time}
+                      <div className="pt-2">
+                        {/* Headers */}
+                        <div className="grid grid-cols-[30px_1fr] md:grid-cols-[40px_1fr_1fr_1fr] gap-4 mb-4 pb-3 border-b border-[#EADCC8]/50 px-2 text-[10px] font-bold text-[#4A3525] uppercase tracking-widest">
+                          <div className="hidden md:block"></div>
+                          <div>Status</div>
+                          <div className="hidden md:block">Location</div>
+                          <div className="hidden md:block text-right">Time</div>
+                        </div>
+
+                        <div className="relative pl-6 space-y-8 max-h-[400px] overflow-y-auto custom-scrollbar">
+                          <div className="absolute left-[7px] top-2 bottom-2 w-[1px] bg-[#EADCC8]/60" />
+                          
+                          {trackingData.activity?.map((scan: any, sIdx: number) => (
+                            <div key={sIdx} className="relative flex gap-4 md:gap-6 items-start group">
+                              {/* Bullet dot */}
+                              <div className={`w-4 h-4 rounded-full absolute left-[-2px] border-2 border-white shadow-sm transition-all duration-300 ${sIdx === 0 ? 'bg-[#B37943] scale-110' : 'bg-[#EADCC8]'}`} />
+                              
+                              <div className="pl-6 w-full grid md:grid-cols-3 gap-1 md:gap-4 items-center">
+                                <div>
+                                  <span className={`text-xs font-bold uppercase tracking-wider ${sIdx === 0 ? 'text-[#B37943]' : 'text-[#4A3525]'}`}>{scan.status}</span>
+                                </div>
+                                <div className="flex items-center gap-1.5 text-xs text-[#4A3525] font-medium">
+                                  <MapPin className="w-3.5 h-3.5 text-[#4A3525] shrink-0 md:hidden" />
+                                  <span className="truncate">{scan.location}</span>
+                                </div>
+                                <div className="text-[11px] text-[#4A3525] font-mono md:text-right">
+                                  {scan.time}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
                     ) : (
                       <div className="p-6 bg-amber-50/50 border border-amber-100 rounded-2xl flex gap-3 text-sm text-[#8B7355]">
