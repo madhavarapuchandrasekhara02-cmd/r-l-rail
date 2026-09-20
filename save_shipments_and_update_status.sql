@@ -1,5 +1,5 @@
--- Run this SQL in your Supabase SQL Editor to support atomic batch manifestations
--- Project database: https://yynycqniddtlbbdxfidv.supabase.co
+-- Atomic batch manifestation function with courier_partner support
+-- Last updated: 2026-09-20 — Added courier_partner column
 
 CREATE OR REPLACE FUNCTION save_shipments_and_update_status(
   p_shipments jsonb
@@ -13,7 +13,8 @@ BEGIN
     order_id uuid,
     waybill text,
     tracking_url text,
-    shipped_at text
+    shipped_at text,
+    courier_partner text
   ) LOOP
     -- 1. Clean up old/stale shipment records for this order
     DELETE FROM shipments WHERE order_id = shipment_record.order_id;
@@ -24,13 +25,15 @@ BEGIN
       waybill,
       tracking_status,
       tracking_url,
-      shipped_at
+      shipped_at,
+      courier_partner
     ) VALUES (
       shipment_record.order_id,
       shipment_record.waybill,
       'Manifested',
       shipment_record.tracking_url,
-      shipment_record.shipped_at::timestamptz
+      shipment_record.shipped_at::timestamptz,
+      COALESCE(shipment_record.courier_partner, 'Delhivery')
     );
 
     -- 3. Update the parent order's status to Packed
