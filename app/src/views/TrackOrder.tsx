@@ -502,7 +502,7 @@ export default function TrackOrder() {
                       <div className="flex flex-col gap-4 w-full">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
                           <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-2xl bg-[#B37943]/10 flex items-center justify-center text-[#B37943]">
+                            <div className="w-12 h-12 rounded-2xl bg-[#B37943] flex items-center justify-center text-white shadow-sm">
                               <Truck className="w-6 h-6" />
                             </div>
                             <div>
@@ -543,19 +543,19 @@ export default function TrackOrder() {
                         </div>
 
                         <div className="relative pl-6 space-y-8 max-h-[400px] overflow-y-auto custom-scrollbar">
-                          <div className="absolute left-[7px] top-2 bottom-2 w-[1px] bg-[#EADCC8]/60" />
+                          <div className="absolute left-[7px] top-2 bottom-2 w-[2px] bg-[#FAF3E8]" />
                           
                           {trackingData.activity?.map((scan: any, sIdx: number) => (
                             <div key={sIdx} className="relative flex gap-4 md:gap-6 items-start group">
                               {/* Bullet dot */}
-                              <div className={`w-4 h-4 rounded-full absolute left-[-2px] border-2 border-white shadow-sm transition-all duration-300 ${sIdx === 0 ? 'bg-[#B37943] scale-110' : 'bg-[#EADCC8]'}`} />
+                              <div className={`w-3.5 h-3.5 rounded-full absolute left-[-0.5px] top-0.5 ring-4 ring-white transition-all duration-300 ${sIdx === 0 ? 'bg-[#B37943] w-4 h-4 left-[-1.5px]' : 'bg-[#EADCC8]'}`} />
                               
-                              <div className="pl-6 w-full grid md:grid-cols-3 gap-1 md:gap-4 items-center">
+                              <div className="pl-4 w-full grid md:grid-cols-3 gap-1 md:gap-4 items-center">
                                 <div>
                                   <span className={`text-xs font-bold uppercase tracking-wider ${sIdx === 0 ? 'text-[#B37943]' : 'text-[#4A3525]'}`}>{scan.status}</span>
                                 </div>
-                                <div className="flex items-center gap-1.5 text-xs text-[#4A3525] font-medium">
-                                  <MapPin className="w-3.5 h-3.5 text-[#4A3525] shrink-0 md:hidden" />
+                                <div className="flex items-center gap-2 text-xs text-[#4A3525] font-medium">
+                                  <MapPin className="w-3.5 h-3.5 text-[#4A3525] shrink-0" />
                                   <span className="truncate">{scan.location}</span>
                                 </div>
                                 <div className="text-[11px] text-[#4A3525] font-mono md:text-right">
