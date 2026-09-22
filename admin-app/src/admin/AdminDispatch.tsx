@@ -75,6 +75,13 @@ export default function AdminDispatch() {
   const { data: listData, refetch: refetchOrders, isLoading: isLoadingOrders } = trpc.order.list.useQuery({ limit: 500 })
   const { data: shipmentsData, refetch: refetchShipments, isLoading: isLoadingShipments } = trpc.dispatch.getRecentShipments.useQuery()
 
+  // Real-time counter for the UI relative time display
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 60000)
+    return () => clearInterval(interval)
+  }, [])
+
   useEffect(() => {
     if (listData?.orders) {
       const sorted = [...listData.orders].sort(
@@ -112,6 +119,7 @@ export default function AdminDispatch() {
   const { data: cronStatus } = trpc.dispatch.getCronSyncStatus.useQuery(undefined, {
     refetchInterval: 5 * 60 * 1000, // refresh every 5 minutes
     refetchOnWindowFocus: true, // MUST be true so it fetches immediately when returning to a sleeping browser tab
+    refetchIntervalInBackground: true, // Force polling even if tab is in background
   })
 
   async function loadData() {
@@ -554,7 +562,7 @@ export default function AdminDispatch() {
             </div>
           )
         }
-        const minutesAgo = Math.round((Date.now() - new Date(ls.ran_at).getTime()) / 60000)
+        const minutesAgo = Math.round((now - new Date(ls.ran_at).getTime()) / 60000)
         const isStale = minutesAgo > 30
         const isFailed = !ls.success
 
