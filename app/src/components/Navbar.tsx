@@ -9,8 +9,8 @@ import { useCart, useUIStore } from "@/lib/store";
 const NAV_LINKS = [
   { name: "Shop", href: "/shop" },
   { name: "Hair Ritual", href: "/shop?category=hair-rituals" },
-  { name: "Wellness Ritual", href: "/shop?category=wellness-rituals" },
   { name: "Face Ritual", href: "/shop?category=face-rituals" },
+  { name: "Wellness Ritual", href: "/shop?category=wellness-rituals" },
   { name: "Baby Ritual", href: "/shop?category=baby-rituals" },
   { name: "About", href: "/about" },
   { name: "Track Order", href: "/track" },

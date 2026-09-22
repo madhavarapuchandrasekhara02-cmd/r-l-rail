@@ -146,13 +146,32 @@ export default function AdminDispatch() {
       return aNum - bNum
     })
 
-    const filtered = allOrders.filter(o => 
-      !q ||
-      o.customer_name?.toLowerCase().includes(q) ||
-      o.order_number?.toLowerCase().includes(q) ||
-      o.pincode?.includes(q) ||
-      o.customer_phone?.includes(q)
-    )
+    const filtered = allOrders.filter(o => {
+      // 1. Search Query Filter
+      if (q && !(
+        o.customer_name?.toLowerCase().includes(q) ||
+        o.order_number?.toLowerCase().includes(q) ||
+        o.pincode?.includes(q) ||
+        o.customer_phone?.includes(q)
+      )) {
+        return false;
+      }
+      
+      // 2. Range Filter
+      if (rangeFrom || rangeTo) {
+        const oNum = parseInt(o.order_number?.replace(/[^0-9]/g, '') || '0', 10);
+        const fromNum = rangeFrom ? parseInt(rangeFrom.replace(/[^0-9]/g, ''), 10) : 0;
+        const toNum = rangeTo ? parseInt(rangeTo.replace(/[^0-9]/g, ''), 10) : 999999999;
+        
+        if (!isNaN(fromNum) && !isNaN(toNum)) {
+          const start = Math.min(fromNum, toNum);
+          const end = Math.max(fromNum, toNum);
+          if (oNum < start || oNum > end) return false;
+        }
+      }
+
+      return true;
+    })
 
     const actionOrders = filtered.filter(o => o.status === 'Paid')
     const awaitingOrders = filtered.filter(o => o.status === 'Packed')
@@ -185,7 +204,7 @@ export default function AdminDispatch() {
     })
 
     return { actionOrders, awaitingOrders, inTransitOrders, deliveredOrders, exceptionOrders, allOrdersList: filtered }
-  }, [orders, searchQuery, shipments])
+  }, [orders, searchQuery, shipments, rangeFrom, rangeTo])
 
   const currentList = 
     activeTab === 'action' ? actionOrders :
@@ -219,25 +238,7 @@ export default function AdminDispatch() {
     setSelectedOrderIds([])
   }
 
-  // Auto-select range in real time when input values are provided
-  useEffect(() => {
-    if (!rangeFrom && !rangeTo) return
 
-    const fromNum = parseInt(rangeFrom.replace(/[^0-9]/g, ''), 10)
-    const toNum = parseInt(rangeTo.replace(/[^0-9]/g, ''), 10)
-
-    if (isNaN(fromNum) || isNaN(toNum)) return
-
-    const start = Math.min(fromNum, toNum)
-    const end = Math.max(fromNum, toNum)
-
-    const matches = currentList.filter(o => {
-      const oNum = parseInt(o.order_number?.replace(/[^0-9]/g, '') || '0', 10)
-      return oNum >= start && oNum <= end
-    })
-
-    setSelectedOrderIds(matches.map(o => o.id))
-  }, [rangeFrom, rangeTo, currentList])
 
   const getFormattedFilename = (prefix: string, extension: string) => {
     const now = new Date()

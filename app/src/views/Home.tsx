@@ -32,8 +32,8 @@ const stagger = (delay: number) => ({
 
 const ritualCategories = [
   { name: 'Hair Ritual', slug: 'hair-rituals', desc: 'Nourish roots with sacred botanical oils.', bg: '#3B2F21', image: '/category-hair-care.webp', altText: 'Roots & Leaves herbal hair care ritual products — natural Ayurvedic hair oils South India' },
-  { name: 'Wellness Ritual', slug: 'wellness-rituals', desc: 'Ancient nourishment for modern living.', bg: '#2D362E', image: '/category-wellness-care.webp', altText: 'Roots & Leaves Ayurvedic wellness products — herbal bath powders and natural wellness South India' },
   { name: 'Face Ritual', slug: 'face-rituals', desc: 'Glow through timeless Ayurvedic care.', bg: '#4A4238', image: '/category-face-care.webp', altText: 'Roots & Leaves natural face care ritual — Ayurvedic herbal face products South India' },
+  { name: 'Wellness Ritual', slug: 'wellness-rituals', desc: 'Ancient nourishment for modern living.', bg: '#2D362E', image: '/category-wellness-care.webp', altText: 'Roots & Leaves Ayurvedic wellness products — herbal bath powders and natural wellness South India' },
   { name: 'Baby Ritual', slug: 'baby-rituals', desc: 'Gentle Ayurvedic care for delicate beginnings.', bg: '#5C544A', image: '/category-baby-care.webp', altText: 'Roots & Leaves gentle herbal baby care products — natural Ayurvedic baby ritual South India' },
 ]
 
