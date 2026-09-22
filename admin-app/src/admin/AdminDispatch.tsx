@@ -570,7 +570,7 @@ export default function AdminDispatch() {
           return (
             <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-sans">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              <span>Last sync was {minutesAgo}m ago — check if VPS cron is running.</span>
+              <span>Last sync was {minutesAgo}m ago — refresh the page to update.</span>
             </div>
           )
         }

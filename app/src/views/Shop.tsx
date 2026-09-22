@@ -71,8 +71,8 @@ export default function Shop() {
   const tabs = [
     { label: 'All', value: '', count: counts.all },
     { label: 'Hair', value: 'hair-rituals', count: counts.hair },
-    { label: 'Wellness', value: 'wellness-rituals', count: counts.wellness },
     { label: 'Face', value: 'face-rituals', count: counts.face },
+    { label: 'Wellness', value: 'wellness-rituals', count: counts.wellness },
     { label: 'Baby', value: 'baby-rituals', count: counts.baby },
   ]
 
