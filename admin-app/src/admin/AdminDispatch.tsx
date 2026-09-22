@@ -70,7 +70,6 @@ export default function AdminDispatch() {
   const schedulePickupMutation = trpc.dispatch.schedulePickup.useMutation()
   const getWaybillsMutation = trpc.dispatch.getWaybills.useMutation()
   const markOrderDeliveredMutation = trpc.dispatch.markOrderDelivered.useMutation()
-  const syncDelhiveryTrackingMutation = trpc.dispatch.syncDelhiveryTracking.useMutation()
   const deleteOrderMutation = trpc.order.delete.useMutation()
 
   const { data: listData, refetch: refetchOrders, isLoading: isLoadingOrders } = trpc.order.list.useQuery({ limit: 500 })
@@ -108,30 +107,13 @@ export default function AdminDispatch() {
         document.cookie = `${name}=; Path=/; Max-Age=0`
       }
     })
-
-    // The Safe Polling Engine
-    const runSync = async () => {
-      const lastSync = localStorage.getItem('lastDelhiverySync')
-      const now = Date.now()
-      
-      // 5-Minute Shield
-      if (!lastSync || now - parseInt(lastSync, 10) > 5 * 60 * 1000) {
-        try {
-          const res = await syncDelhiveryTrackingMutation.mutateAsync()
-          if (res.hasChanges) {
-            await loadData()
-          }
-          localStorage.setItem('lastDelhiverySync', now.toString())
-        } catch (err) {
-          console.error('[Delhivery Sync] Failed silently:', err)
-        }
-      }
-    }
-
-    runSync()
-    const interval = setInterval(runSync, 10 * 60 * 1000) // Poll every 10m
-    return () => clearInterval(interval)
   }, [])
+
+  // Cron health status
+  const { data: cronStatus } = trpc.dispatch.getCronSyncStatus.useQuery(undefined, {
+    refetchInterval: 5 * 60 * 1000, // refresh every 5 minutes
+    refetchOnWindowFocus: false,
+  })
 
   async function loadData() {
     await Promise.all([refetchOrders(), refetchShipments()])
@@ -552,6 +534,59 @@ export default function AdminDispatch() {
           </button>
         </div>
       </header>
+
+      {/* Cron Sync Health Banner */}
+      {cronStatus && (() => {
+        const ls = cronStatus.lastSync
+        if (!cronStatus.configured) {
+          return (
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-sans">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>Cron sync not configured. Set <code className="bg-amber-100 px-1 rounded">CRON_SECRET</code> and add VPS crontab for automatic delivery tracking.</span>
+            </div>
+          )
+        }
+        if (!ls) {
+          return (
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-sans">
+              <Clock className="w-4 h-4 flex-shrink-0" />
+              <span>Cron sync configured but hasn't run yet. Waiting for first sync cycle...</span>
+            </div>
+          )
+        }
+        const minutesAgo = Math.round((Date.now() - new Date(ls.ran_at).getTime()) / 60000)
+        const isStale = minutesAgo > 30
+        const isFailed = !ls.success
+
+        if (isFailed) {
+          return (
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-sans">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>Cron sync failed {minutesAgo}m ago: {ls.error || 'Unknown error'}</span>
+            </div>
+          )
+        }
+        if (isStale) {
+          return (
+            <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-sans">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>Last sync was {minutesAgo}m ago — check if VPS cron is running.</span>
+            </div>
+          )
+        }
+        const changes = (ls.shipped_count || 0) + (ls.delivered_count || 0) + (ls.rto_count || 0)
+        return (
+          <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-sans">
+            <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
+            <span>
+              Synced {minutesAgo === 0 ? 'just now' : `${minutesAgo}m ago`}
+              {changes > 0 ? ` · ${changes} order${changes > 1 ? 's' : ''} updated` : ' · All orders up to date'}
+              {(ls.stale_cleaned || 0) > 0 ? ` · ${ls.stale_cleaned} stale cancelled` : ''}
+              {ls.duration_ms ? ` · ${ls.duration_ms}ms` : ''}
+            </span>
+          </div>
+        )
+      })()}
 
       {/* Responsive Tabs & Alternative Courier Dropdown Row */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-2">

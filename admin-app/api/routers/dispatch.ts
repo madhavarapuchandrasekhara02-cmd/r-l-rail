@@ -568,7 +568,7 @@ export const dispatchRouter = createRouter({
           return { success: false, hasChanges: false, error: 'Delhivery API token not configured' }
         }
 
-        // 1. Fetch up to 100 oldest active Delhivery orders
+        // 1. Fetch up to 200 oldest active Delhivery orders
         const { rows: activeOrders } = await db.query(`
           SELECT s.waybill, o.id as order_id
           FROM shipments s
@@ -579,7 +579,7 @@ export const dispatchRouter = createRouter({
             AND s.waybill != 'UNSERVICEABLE'
             AND s.waybill NOT LIKE 'MANUAL-%'
           ORDER BY o.updated_at ASC
-          LIMIT 100
+          LIMIT 200
         `)
 
         if (!activeOrders || activeOrders.length === 0) {
@@ -659,4 +659,26 @@ export const dispatchRouter = createRouter({
         return { success: false, hasChanges: false, error: 'Delhivery sync failed' }
       }
     }),
+
+  getCronSyncStatus: adminQuery.query(async () => {
+    try {
+      // Check if cron_sync_log table exists first
+      const tableCheck = await db.query(
+        "SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'cron_sync_log')"
+      )
+      if (!tableCheck.rows[0]?.exists) {
+        return { configured: false, lastSync: null }
+      }
+
+      const { rows } = await db.query(
+        'SELECT * FROM cron_sync_log ORDER BY ran_at DESC LIMIT 1'
+      )
+      if (rows.length === 0) {
+        return { configured: true, lastSync: null }
+      }
+      return { configured: true, lastSync: rows[0] }
+    } catch (err: any) {
+      return { configured: false, lastSync: null, error: err.message }
+    }
+  }),
 })

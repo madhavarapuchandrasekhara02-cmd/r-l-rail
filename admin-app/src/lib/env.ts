@@ -21,6 +21,9 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: z.string().min(1, "Cloudinary API Key is required"),
   CLOUDINARY_API_SECRET: z.string().min(1, "Cloudinary API Secret is required"),
 
+  // Cron Job
+  CRON_SECRET: z.string().min(1, "Cron secret is required for /api/cron/sync endpoint"),
+
   // Admin configuration
   ADMIN_EMAILS: z.string().min(1, "Admin emails are required"),
 
