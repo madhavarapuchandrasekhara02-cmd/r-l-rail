@@ -109,10 +109,9 @@ export default function AdminDispatch() {
     })
   }, [])
 
-  // Cron health status
   const { data: cronStatus } = trpc.dispatch.getCronSyncStatus.useQuery(undefined, {
     refetchInterval: 5 * 60 * 1000, // refresh every 5 minutes
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true, // MUST be true so it fetches immediately when returning to a sleeping browser tab
   })
 
   async function loadData() {
