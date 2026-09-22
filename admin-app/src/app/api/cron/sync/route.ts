@@ -53,7 +53,7 @@ export async function GET(req: Request) {
         AND s.waybill != 'UNSERVICEABLE'
         AND s.waybill NOT LIKE 'MANUAL-%'
       ORDER BY o.updated_at ASC
-      LIMIT 500
+      LIMIT 1000
     `)
 
     const shippedIds: string[] = []
