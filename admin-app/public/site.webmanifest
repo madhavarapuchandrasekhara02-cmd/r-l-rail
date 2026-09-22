@@ -8,12 +8,12 @@
   "theme_color": "#F3E9D7",
   "icons": [
     {
-      "src": "/roots-logo.png",
+      "src": "/icon.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/roots-logo.png",
+      "src": "/icon.png",
       "sizes": "512x512",
       "type": "image/png"
     }

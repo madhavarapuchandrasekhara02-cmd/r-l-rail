@@ -9,6 +9,8 @@ export const metadata = {
     default: 'Roots & Leaves | Admin',
   },
   description: "Roots & Leaves Admin Dashboard",
+  manifest: "/site.webmanifest",
+  themeColor: "#FAF9F6",
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
