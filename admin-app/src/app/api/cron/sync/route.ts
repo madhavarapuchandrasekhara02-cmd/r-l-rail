@@ -20,20 +20,7 @@ export async function GET(req: Request) {
   }
 
   try {
-    // 2. Self-healing: Create cron_sync_log table if it doesn't exist
-    await db.query(`
-      CREATE TABLE IF NOT EXISTS cron_sync_log (
-        id SERIAL PRIMARY KEY,
-        ran_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        success BOOLEAN NOT NULL,
-        shipped_count INT DEFAULT 0,
-        delivered_count INT DEFAULT 0,
-        rto_count INT DEFAULT 0,
-        stale_cleaned INT DEFAULT 0,
-        error TEXT,
-        duration_ms INT
-      )
-    `)
+    // (Table creation is handled via database migrations)
 
     // 3. Guard: Require Delhivery API credentials
     if (!DELHIVERY_API_TOKEN || DELHIVERY_API_TOKEN === 'your-delhivery-api-token') {
@@ -189,12 +176,21 @@ async function logCronResult(
   startTime: number,
 ) {
   const durationMs = Date.now() - startTime
-  await db.query(
-    `INSERT INTO cron_sync_log (success, shipped_count, delivered_count, rto_count, stale_cleaned, error, duration_ms)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-    [result.success, shippedCount, deliveredCount, rtoCount, staleCleaned, result.error || null, durationMs]
-  )
+  try {
+    const tableCheck = await db.query(
+      "SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'cron_sync_log')"
+    )
+    if (!tableCheck.rows[0]?.exists) return
 
-  // Keep only last 100 log entries to prevent table bloat
-  await db.query(`DELETE FROM cron_sync_log WHERE id NOT IN (SELECT id FROM cron_sync_log ORDER BY ran_at DESC LIMIT 100)`)
+    await db.query(
+      `INSERT INTO cron_sync_log (success, shipped_count, delivered_count, rto_count, stale_cleaned, error, duration_ms)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [result.success, shippedCount, deliveredCount, rtoCount, staleCleaned, result.error || null, durationMs]
+    )
+
+    // Keep only last 100 log entries to prevent table bloat
+    await db.query(`DELETE FROM cron_sync_log WHERE id NOT IN (SELECT id FROM cron_sync_log ORDER BY ran_at DESC LIMIT 100)`)
+  } catch (logErr) {
+    console.error('[Cron Sync] Failed to log result:', logErr)
+  }
 }
