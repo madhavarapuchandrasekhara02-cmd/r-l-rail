@@ -579,7 +579,7 @@ export const dispatchRouter = createRouter({
             AND s.waybill != 'UNSERVICEABLE'
             AND s.waybill NOT LIKE 'MANUAL-%'
           ORDER BY o.updated_at ASC
-          LIMIT 200
+          LIMIT 500
         `)
 
         if (!activeOrders || activeOrders.length === 0) {
