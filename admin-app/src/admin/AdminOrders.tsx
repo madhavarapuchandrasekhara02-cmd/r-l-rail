@@ -694,146 +694,141 @@ export default function AdminOrders() {
 
       {/* Order Details Modal */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 lg:p-10">
-          <div className="absolute inset-0 bg-[#4A3525]/60 backdrop-blur-md" onClick={() => setSelectedOrder(null)} />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-[#4A3525]/60 backdrop-blur-sm" onClick={() => setSelectedOrder(null)} />
           
-          <div className="relative w-full max-w-4xl bg-[#FAF9F6] rounded-xl sm:rounded-[2.5rem] shadow-3xl overflow-hidden flex flex-col max-h-[95vh] animate-in slide-in-from-bottom-10 duration-500 border border-[#E5C492]">
+          <div className="relative w-full max-w-2xl bg-[#FAF9F6] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200 border border-[#E5C492]">
             {/* Modal Header */}
-            <div className="p-3 sm:p-8 pb-2 sm:pb-4 flex items-center justify-between border-b border-[#E5C492]">
+            <div className="px-5 py-4 flex items-center justify-between border-b border-[#E5C492] bg-white">
               <div>
-                <div className="flex items-center gap-3 sm:gap-4 mb-1">
-                  <h2 className="text-xl sm:text-2xl font-bold text-[#4A3525]">{selectedOrder.order_number}</h2>
-                  <div className="relative">
-                    <select 
-                      value={selectedOrder.status}
-                      onChange={(e) => updateStatus(selectedOrder.id, e.target.value)}
-                      className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-widest px-3 py-1 sm:px-4 sm:py-1.5 rounded-lg border focus:outline-none appearance-none cursor-pointer ${
-                        STATUS_OPTIONS.find(s => s.value === selectedOrder.status)?.color || 'bg-white'
-                      }`}
-                    >
-                      {STATUS_OPTIONS.map(opt => (
-                        <option key={opt.value} value={opt.value}>{opt.label}</option>
-                      ))}
-                    </select>
-                  </div>
+                <div className="flex items-center gap-3 mb-1">
+                  <h2 className="text-lg font-bold text-[#4A3525]">{selectedOrder.order_number}</h2>
+                  <select 
+                    value={selectedOrder.status}
+                    onChange={(e) => updateStatus(selectedOrder.id, e.target.value)}
+                    className={`text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded border focus:outline-none appearance-none cursor-pointer ${
+                      STATUS_OPTIONS.find(s => s.value === selectedOrder.status)?.color || 'bg-white'
+                    }`}
+                  >
+                    {STATUS_OPTIONS.map(opt => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
                 </div>
-                <p className="text-[9px] sm:text-[10px] text-[#B37943] font-bold tracking-widest uppercase">Logged: {new Date(selectedOrder.created_at).toLocaleString()}</p>
+                <p className="text-[9px] text-[#B37943] font-bold tracking-widest uppercase">Logged: {new Date(selectedOrder.created_at).toLocaleString()}</p>
               </div>
               <button
                 onClick={() => setSelectedOrder(null)}
-                className="w-8 h-8 sm:w-12 sm:h-12 flex items-center justify-center bg-white rounded-lg sm:rounded-2xl text-[#4A3525] border border-[#E5C492] hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all shadow-sm"
+                className="w-8 h-8 flex items-center justify-center bg-white rounded-lg text-[#4A3525] border border-[#E5C492] hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-colors shadow-sm cursor-pointer"
               >
-                <X className="w-5 h-5 sm:w-6 sm:h-6" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3 sm:p-8 space-y-4 sm:space-y-8">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
               {/* Customer & Shipping Info */}
-              <div className="grid md:grid-cols-2 gap-4 sm:gap-8">
-                <div className="bg-white p-3 sm:p-7 rounded-xl sm:rounded-[2rem] border border-[#E5C492] space-y-3 sm:space-y-5 shadow-sm hover:shadow-md transition-shadow">
-                  <h3 className="text-[10px] sm:text-[11px] font-bold text-[#4A3525] uppercase tracking-[0.25em] flex items-center gap-2">
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="bg-white p-4 rounded-xl border border-[#E5C492] space-y-3 shadow-sm">
+                  <h3 className="text-[10px] font-bold text-[#4A3525] uppercase tracking-widest flex items-center gap-1.5 border-b border-[#FAF9F6] pb-2">
                     <User className="w-3.5 h-3.5 text-[#B37943]" /> Client Dossier
                   </h3>
-                  <div className="space-y-3 sm:space-y-4">
-                    <div className="flex items-center gap-3 sm:gap-4">
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#FAF9F6] rounded-xl sm:rounded-2xl flex items-center justify-center text-[#B37943]">
-                        <User className="w-5 h-5 sm:w-6 sm:h-6" />
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 bg-[#FAF9F6] rounded-lg flex items-center justify-center text-[#B37943] shrink-0">
+                        <User className="w-4 h-4" />
                       </div>
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0">
                         <p className="text-sm font-bold text-[#4A3525] truncate">{selectedOrder.customer_name}</p>
-                        <p className="text-[10px] sm:text-xs text-[#B37943] font-medium truncate">{selectedOrder.customer_email || 'Archive Entry Missing'}</p>
+                        <p className="text-[10px] text-[#B37943] font-medium truncate">{selectedOrder.customer_email || 'Archive Entry Missing'}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3 sm:gap-4">
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#FAF9F6] rounded-xl sm:rounded-2xl flex items-center justify-center text-[#B37943]">
-                        <Phone className="w-5 h-5 sm:w-6 sm:h-6" />
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 bg-[#FAF9F6] rounded-lg flex items-center justify-center text-[#B37943] shrink-0">
+                        <Phone className="w-4 h-4" />
                       </div>
-                      <p className="text-xs sm:text-sm font-bold text-[#4A3525] tracking-wider truncate">{selectedOrder.customer_phone}</p>
+                      <p className="text-xs font-bold text-[#4A3525] truncate">{selectedOrder.customer_phone}</p>
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-white p-3 sm:p-7 rounded-xl sm:rounded-[2rem] border border-[#E5C492] space-y-3 sm:space-y-5 shadow-sm hover:shadow-md transition-shadow">
-                  <h3 className="text-[10px] sm:text-[11px] font-bold text-[#4A3525] uppercase tracking-[0.25em] flex items-center gap-2">
+                <div className="bg-white p-4 rounded-xl border border-[#E5C492] space-y-3 shadow-sm">
+                  <h3 className="text-[10px] font-bold text-[#4A3525] uppercase tracking-widest flex items-center gap-1.5 border-b border-[#FAF9F6] pb-2">
                     <MapPin className="w-3.5 h-3.5 text-[#B37943]" /> Delivery Coordinates
                   </h3>
-                  <div className="space-y-1.5 sm:space-y-2">
-                    <p className="text-xs sm:text-sm font-bold text-[#4A3525] leading-relaxed">{selectedOrder.address}</p>
-                    <p className="text-[10px] sm:text-xs text-[#B37943] font-medium tracking-wide">{selectedOrder.city}, {selectedOrder.state} - {selectedOrder.pincode}</p>
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold text-[#4A3525] leading-relaxed line-clamp-2">{selectedOrder.address}</p>
+                    <p className="text-[10px] text-[#B37943] font-medium">{selectedOrder.city}, {selectedOrder.state} - {selectedOrder.pincode}</p>
                     {selectedOrder.landmark && (
-                      <p className="text-[9px] sm:text-[10px] text-[#B37943] font-bold uppercase mt-1 sm:mt-2">Landmark: {selectedOrder.landmark}</p>
+                      <p className="text-[9px] text-[#B37943] font-bold uppercase mt-1">Landmark: {selectedOrder.landmark}</p>
                     )}
                   </div>
                 </div>
               </div>
 
               {/* Order Items */}
-              <div className="bg-white rounded-xl sm:rounded-[2rem] border border-[#E5C492] overflow-hidden shadow-sm">
-                <div className="px-3 sm:px-8 py-2.5 sm:py-5 bg-[#FAF9F6]/50 border-b border-[#E5C492]">
-                  <h3 className="text-[10px] sm:text-[11px] font-bold text-[#4A3525] uppercase tracking-[0.25em] flex items-center gap-2">
+              <div className="bg-white rounded-xl border border-[#E5C492] overflow-hidden shadow-sm">
+                <div className="px-4 py-3 bg-[#FAF9F6]/50 border-b border-[#E5C492]">
+                  <h3 className="text-[10px] font-bold text-[#4A3525] uppercase tracking-widest flex items-center gap-1.5">
                      <Package className="w-3.5 h-3.5 text-[#B37943]" /> Inventory Allocation
                   </h3>
                 </div>
                 <div className="divide-y divide-[#FAF9F6]">
                   {(selectedOrder.order_items || []).map((item: any) => (
-                    <div key={item.id} className="p-3 sm:p-6 flex items-center justify-between hover:bg-[#FAF9F6]/20 transition-colors">
-                      <div className="flex items-center gap-3 sm:gap-5">
-                        <div className="w-10 h-10 sm:w-16 sm:h-16 bg-[#FAF9F6] rounded-xl sm:rounded-2xl flex items-center justify-center text-[#B37943] border border-[#E5C492] shrink-0">
-                          <Package className="w-5 h-5 sm:w-7 sm:h-7 opacity-20" />
+                    <div key={item.id} className="p-3 sm:px-4 flex items-center justify-between hover:bg-[#FAF9F6]/20 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-[#FAF9F6] rounded-lg flex items-center justify-center text-[#B37943] border border-[#E5C492] shrink-0">
+                          <Package className="w-4 h-4 opacity-40" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs sm:text-sm font-bold text-[#4A3525] truncate">{item.product_name}</p>
-                          <p className="text-[9px] sm:text-[11px] text-[#B37943] font-bold uppercase tracking-[0.15em] mt-0.5 sm:mt-1 truncate">{item.variant_label} • {item.quantity} Units</p>
+                          <p className="text-xs font-bold text-[#4A3525] line-clamp-1">{item.product_name}</p>
+                          <p className="text-[9px] text-[#B37943] font-bold uppercase tracking-widest mt-0.5">{item.variant_label} • {item.quantity} Units</p>
                         </div>
                       </div>
-                      <p className="text-sm sm:text-lg font-bold text-[#4A3525] ml-2">₹{item.price * item.quantity}</p>
+                      <p className="text-sm font-bold text-[#4A3525] ml-2 shrink-0">₹{item.price * item.quantity}</p>
                     </div>
                   ))}
                 </div>
-                <div className="p-3 sm:p-8 bg-[#FAF9F6]/40 flex items-center justify-between border-t border-[#E5C492]">
-                  <span className="text-[10px] sm:text-[12px] font-bold text-[#B37943] uppercase tracking-[0.3em]">Total Value Protocol</span>
+                <div className="px-4 py-3 bg-[#FAF9F6]/80 flex items-center justify-between border-t border-[#E5C492]">
+                  <span className="text-[10px] font-bold text-[#B37943] uppercase tracking-widest">Total Value Protocol</span>
                   <div className="text-right">
-                     <p className="text-xl sm:text-3xl font-bold text-[#4A3525]">₹{selectedOrder.total}</p>
-                     <p className="text-[8px] sm:text-[10px] text-[#B37943] font-bold uppercase tracking-widest mt-0.5 sm:mt-1">Payment Method: {selectedOrder.payment_method}</p>
+                     <p className="text-lg font-black text-[#4A3525]">₹{selectedOrder.total}</p>
+                     <p className="text-[8px] text-[#B37943] font-bold uppercase tracking-widest mt-0.5">Method: {selectedOrder.payment_method}</p>
                   </div>
                 </div>
               </div>
 
               {/* Action & Shipment Section */}
-              <div className="space-y-3 sm:space-y-4">
-                {/* Tracking Info display if exists */}
-                {selectedOrder.shipments && selectedOrder.shipments.length > 0 ? (
-                  <div className="bg-white p-4 sm:p-7 rounded-xl sm:rounded-[2rem] border border-[#E5C492] flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6 shadow-sm">
-                    <div className="flex items-center gap-3 sm:gap-5 w-full sm:w-auto">
-                       <div className="w-10 h-10 sm:w-14 sm:h-14 bg-blue-50 text-blue-600 rounded-xl sm:rounded-2xl flex items-center justify-center border border-blue-100 shrink-0">
-                          <Truck className="w-5 h-5 sm:w-7 sm:h-7" />
-                       </div>
-                       <div className="min-w-0">
-                          <p className="text-[9px] sm:text-[10px] font-bold text-[#B37943] uppercase tracking-[0.2em] mb-0.5 sm:mb-1">Waybill ID</p>
-                          <p className="text-sm sm:text-xl font-bold text-[#4A3525] tracking-wider truncate">{selectedOrder.shipments[0].waybill}</p>
-                       </div>
-                    </div>
-                    <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
-                      <button 
-                        onClick={() => triggerLabelDownload([selectedOrder.shipments[0].waybill])}
-                        className="flex-1 sm:flex-initial px-3 sm:px-6 py-2.5 sm:py-4 bg-[#B37943] text-white font-bold rounded-lg sm:rounded-2xl hover:bg-[#96612F] transition-all flex items-center justify-center gap-2 uppercase tracking-widest text-[9px] sm:text-[10px] shadow-sm flex items-center cursor-pointer"
-                      >
-                        <Printer className="w-4 h-4" /> Print
-                      </button>
-                      {selectedOrder.shipments[0].tracking_url && (
-                        <a 
-                          href={selectedOrder.shipments[0].tracking_url} 
-                          target="_blank" 
-                          rel="noreferrer"
-                          className="flex-1 sm:flex-initial px-3 sm:px-6 py-2.5 sm:py-4 bg-white text-[#4A3525] font-bold rounded-lg sm:rounded-2xl border border-[#E5C492] hover:bg-[#FAF9F6] transition-all flex items-center justify-center gap-2 uppercase tracking-widest text-[9px] sm:text-[10px] shadow-sm"
-                        >
-                          <ExternalLink className="w-4 h-4" /> Track
-                        </a>
-                      )}
-                    </div>
+              {selectedOrder.shipments && selectedOrder.shipments.length > 0 && (
+                <div className="bg-white p-4 rounded-xl border border-[#E5C492] flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
+                  <div className="flex items-center gap-3 w-full sm:w-auto">
+                      <div className="w-8 h-8 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center border border-blue-100 shrink-0">
+                        <Truck className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[9px] font-bold text-[#B37943] uppercase tracking-widest mb-0.5">Waybill ID</p>
+                        <p className="text-sm font-bold text-[#4A3525] truncate">{selectedOrder.shipments[0].waybill}</p>
+                      </div>
                   </div>
-                ) : null}
-              </div>
+                  <div className="flex items-center gap-2 w-full sm:w-auto mt-2 sm:mt-0">
+                    <button 
+                      onClick={() => triggerLabelDownload([selectedOrder.shipments[0].waybill])}
+                      className="flex-1 sm:flex-initial px-4 py-2 bg-[#B37943] text-white font-bold rounded-lg hover:bg-[#96612F] transition-colors flex items-center justify-center gap-1.5 uppercase tracking-widest text-[9px] shadow-sm cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5" /> Print
+                    </button>
+                    {selectedOrder.shipments[0].tracking_url && (
+                      <a 
+                        href={selectedOrder.shipments[0].tracking_url} 
+                        target="_blank" 
+                        rel="noreferrer"
+                        className="flex-1 sm:flex-initial px-4 py-2 bg-white text-[#4A3525] font-bold rounded-lg border border-[#E5C492] hover:bg-[#FAF9F6] transition-colors flex items-center justify-center gap-1.5 uppercase tracking-widest text-[9px] shadow-sm"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" /> Track
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
