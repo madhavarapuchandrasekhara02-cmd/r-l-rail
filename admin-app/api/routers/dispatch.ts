@@ -529,7 +529,25 @@ export const dispatchRouter = createRouter({
         if (!res.ok) {
           const errorText = await res.text().catch(() => 'Unknown error')
           console.error(`[Dispatch] Delhivery pickup API returned ${res.status}:`, errorText)
-          return { success: false, error: `Delhivery pickup API error (${res.status})` }
+          
+          let userError = `Delhivery pickup API error (${res.status})`
+          try {
+            const parsed = JSON.parse(errorText)
+            if (parsed.prepaid) userError = `Delhivery: ${parsed.prepaid}`
+            else if (parsed.error) userError = `Delhivery: ${Array.isArray(parsed.error) ? parsed.error[0] : parsed.error}`
+            else if (parsed.message) userError = `Delhivery: ${parsed.message}`
+            else {
+              const firstVal = Object.values(parsed)[0]
+              if (typeof firstVal === 'string') userError = `Delhivery: ${firstVal}`
+              else if (Array.isArray(firstVal) && typeof firstVal[0] === 'string') userError = `Delhivery: ${firstVal[0]}`
+            }
+          } catch (e) {
+            if (errorText && errorText.length < 100 && !errorText.includes('<html')) {
+              userError = `Delhivery: ${errorText}`
+            }
+          }
+          
+          return { success: false, error: userError }
         }
         const pickupRes = await res.json()
         console.log('[Dispatch] Pickup response:', JSON.stringify(pickupRes, null, 2))
