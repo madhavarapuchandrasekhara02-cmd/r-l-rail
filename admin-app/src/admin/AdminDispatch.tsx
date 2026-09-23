@@ -964,7 +964,16 @@ export default function AdminDispatch() {
                   const isManualShipment = courier === 'DTDC' || courier === 'Manual' || waybill?.startsWith('MANUAL-') || waybill === 'UNSERVICEABLE'
 
                   return (
-                    <tr key={o.id} className={`border-b border-[#FAF3E8] hover:bg-[#FAF9F6]/30 text-xs text-[#4A3525] transition-colors ${isManualShipment ? 'bg-rose-50/40 font-medium border-l-4 border-l-rose-400' : ''}`}>
+                    <tr 
+                      key={o.id} 
+                      className={`border-b border-[#FAF3E8] hover:bg-[#FAF9F6]/30 text-xs text-[#4A3525] transition-colors ${isManualShipment ? 'bg-rose-50/40 font-medium border-l-4 border-l-rose-400' : ''} ${!o.pickup_date ? 'md:cursor-pointer' : ''}`}
+                      onClick={(e) => {
+                        if (window.innerWidth < 768) return;
+                        const target = e.target as HTMLElement;
+                        if (target.tagName === 'BUTTON' || target.tagName === 'INPUT' || target.closest('button') || target.tagName === 'A') return;
+                        if (!o.pickup_date) toggleOrder(o.id);
+                      }}
+                    >
                       <td className="py-4 px-5 text-center">
                         <input type="checkbox" disabled={!!o.pickup_date} checked={selectedOrderIds.includes(o.id)} onChange={() => toggleOrder(o.id)} className="rounded border-[#E5C492] text-[#4A3525] focus:ring-[#4A3525] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" title={o.pickup_date ? "Already Scheduled" : ""} />
                       </td>
