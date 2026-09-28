@@ -487,6 +487,49 @@ export const dispatchRouter = createRouter({
       }
     }),
 
+  reshipOrder: adminMutation
+    .input(z.object({ orderId: z.string().uuid() }))
+    .mutation(async ({ input }) => {
+      try {
+        // 1. Fetch current order
+        const { rows } = await db.query(
+          'SELECT id, status, order_number FROM orders WHERE id = $1',
+          [input.orderId]
+        )
+        if (rows.length === 0) {
+          return { success: false, error: 'Order not found' }
+        }
+
+        const order = rows[0]
+
+        // 2. Only allow reship from Cancelled or RTO
+        if (order.status !== 'Cancelled' && order.status !== 'RTO') {
+          return {
+            success: false,
+            error: `Cannot reship order in "${order.status}" status. Only Cancelled or RTO orders can be reshipped.`
+          }
+        }
+
+        // 3. Atomic cleanup: delete old shipment + reset order status in single transaction
+        await db.transaction(async (client) => {
+          // a) Delete old shipment — removes waybill blocker for generateLabels
+          await client.query('DELETE FROM shipments WHERE order_id = $1', [input.orderId])
+
+          // b) Reset order to Paid with pickup_date/time cleared (so checkbox is not disabled)
+          await client.query(
+            'UPDATE orders SET status = $1, pickup_date = NULL, pickup_time = NULL, updated_at = $2 WHERE id = $3',
+            ['Paid', new Date().toISOString(), input.orderId]
+          )
+        })
+
+        console.log(`[Dispatch] Order ${order.order_number} reshipped: status reset to Paid, old shipment deleted`)
+        return { success: true, orderNumber: order.order_number }
+      } catch (err: any) {
+        console.error('[Dispatch] reshipOrder error:', err)
+        return { success: false, error: err.message || 'Failed to reship order' }
+      }
+    }),
+
   schedulePickup: adminMutation
     .input(
       z.object({
@@ -609,6 +652,7 @@ export const dispatchRouter = createRouter({
         const shippedIds: string[] = []
         const deliveredIds: string[] = []
         const rtoIds: string[] = []
+        const cancelledIds: string[] = []
 
         for (let i = 0; i < activeOrders.length; i += chunkSize) {
           const chunk = activeOrders.slice(i, i + chunkSize)
@@ -641,6 +685,8 @@ export const dispatchRouter = createRouter({
               shippedIds.push(order.order_id)
             } else if (status.includes('RTO') || status.includes('RETURN')) {
               rtoIds.push(order.order_id)
+            } else if (status.includes('CANCEL')) {
+              cancelledIds.push(order.order_id)
             }
           }
         }
@@ -667,6 +713,11 @@ export const dispatchRouter = createRouter({
           if (rtoIds.length > 0) {
             await client.query("UPDATE orders SET status = 'RTO', updated_at = $1 WHERE id = ANY($2) AND status != 'RTO'", [now, rtoIds])
             await client.query("UPDATE shipments SET tracking_status = 'RTO' WHERE order_id = ANY($1)", [rtoIds])
+            hasChanges = true
+          }
+          if (cancelledIds.length > 0) {
+            await client.query("UPDATE orders SET status = 'Cancelled', updated_at = $1 WHERE id = ANY($2) AND status NOT IN ('Delivered','Cancelled')", [now, cancelledIds])
+            await client.query("UPDATE shipments SET tracking_status = 'Cancelled' WHERE order_id = ANY($1)", [cancelledIds])
             hasChanges = true
           }
         })

@@ -71,6 +71,7 @@ export default function AdminDispatch() {
   const getWaybillsMutation = trpc.dispatch.getWaybills.useMutation()
   const markOrderDeliveredMutation = trpc.dispatch.markOrderDelivered.useMutation()
   const deleteOrderMutation = trpc.order.delete.useMutation()
+  const reshipOrderMutation = trpc.dispatch.reshipOrder.useMutation()
 
   const { data: listData, refetch: refetchOrders, isLoading: isLoadingOrders } = trpc.order.list.useQuery({ limit: 500 })
   const { data: shipmentsData, refetch: refetchShipments, isLoading: isLoadingShipments } = trpc.dispatch.getRecentShipments.useQuery()
@@ -197,7 +198,7 @@ export default function AdminDispatch() {
     })
     
     const exceptionOrders = filtered.filter(o => {
-      if (o.status === 'Returned' || o.status === 'RTO') {
+      if (o.status === 'Returned' || o.status === 'RTO' || o.status === 'Cancelled') {
         return true
       }
       const s = o.shipments?.[0]
@@ -352,6 +353,22 @@ export default function AdminDispatch() {
     } catch (err: any) {
       console.error(err)
       toast.error(err.message || 'Failed to delete order')
+    }
+  }
+
+  const handleReship = async (orderId: string, orderNumber: string) => {
+    if (!window.confirm(`Reship order ${orderNumber}? This will move it back to "New Orders" for a new label and pickup.`)) return
+    try {
+      const res = await reshipOrderMutation.mutateAsync({ orderId })
+      if (res.success) {
+        toast.success(`${res.orderNumber} ready for reshipping in New Orders!`)
+        setActiveTab('action')
+        await loadData()
+      } else {
+        toast.error(res.error || 'Failed to reship order')
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to reship order')
     }
   }
 
@@ -839,6 +856,7 @@ export default function AdminDispatch() {
                         o.status === 'Paid' ? 'bg-green-50 text-green-700 border-green-100' :
                         o.status === 'Returned' ? 'bg-purple-50 text-purple-700 border-purple-200' :
                         o.status === 'RTO' ? 'bg-rose-50 text-rose-700 border-rose-200' :
+                        o.status === 'Cancelled' ? 'bg-red-50 text-red-700 border-red-200' :
                         'bg-gray-50 text-gray-700 border-gray-100'
                       }`}>{o.status}</span>
                     </div>
@@ -925,7 +943,15 @@ export default function AdminDispatch() {
                         </div>
                       ) : null}
 
-                      {(o.status === 'Returned' || o.status === 'RTO') && (
+                      {(o.status === 'Cancelled' || o.status === 'RTO') && (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleReship(o.id, o.order_number) }}
+                          className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer"
+                        >
+                          Reship Order
+                        </button>
+                      )}
+                      {o.status === 'Returned' && (
                         <button
                           onClick={(e) => { e.stopPropagation(); handleDeleteOrder(o.id, o.order_number) }}
                           className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer ml-auto"
@@ -1001,6 +1027,7 @@ export default function AdminDispatch() {
                           o.status === 'Paid' ? 'bg-green-50 text-green-700 border-green-100' :
                           o.status === 'Returned' ? 'bg-purple-50 text-purple-700 border-purple-200' :
                           o.status === 'RTO' ? 'bg-rose-50 text-rose-700 border-rose-200' :
+                          o.status === 'Cancelled' ? 'bg-red-50 text-red-700 border-red-200' :
                           'bg-gray-50 text-gray-700 border-gray-100'
                         }`}>
                           {o.status}
@@ -1012,7 +1039,15 @@ export default function AdminDispatch() {
                             return (
                               <div className="flex flex-col items-end gap-1">
                                 <span className="text-[9px] text-gray-400 font-sans uppercase tracking-widest">None</span>
-                                {(o.status === 'Returned' || o.status === 'RTO') && (
+                                {(o.status === 'Cancelled' || o.status === 'RTO') && (
+                                  <button
+                                    onClick={() => handleReship(o.id, o.order_number)}
+                                    className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1 shrink-0 shadow-sm"
+                                  >
+                                    Reship Order
+                                  </button>
+                                )}
+                                {o.status === 'Returned' && (
                                   <button
                                     onClick={() => handleDeleteOrder(o.id, o.order_number)}
                                     className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1 shrink-0 shadow-sm"
@@ -1095,7 +1130,15 @@ export default function AdminDispatch() {
                                 Mark Delivered
                               </button>
                             )}
-                            {(o.status === 'Returned' || o.status === 'RTO') && (
+                            {(o.status === 'Cancelled' || o.status === 'RTO') && (
+                              <button
+                                onClick={() => handleReship(o.id, o.order_number)}
+                                className="mt-1 px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1 shrink-0 shadow-sm"
+                              >
+                                Reship Order
+                              </button>
+                            )}
+                            {o.status === 'Returned' && (
                               <button
                                 onClick={() => handleDeleteOrder(o.id, o.order_number)}
                                 className="mt-1 px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-sans font-bold uppercase tracking-wider active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1 shrink-0 shadow-sm"
