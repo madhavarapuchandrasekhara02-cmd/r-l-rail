@@ -34,30 +34,7 @@ function getPool(): Pool {
   return globalForDb.pool
 }
 
-// Blocking migration: runs once, caches the promise so it's never re-executed.
-// Every call to ensureMigration() returns the same promise.
-async function runMigration(): Promise<void> {
-  const pool = getPool()
-  try {
-    await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS pickup_date VARCHAR(50);`)
-    console.log('[DB Migrate] ✅ pickup_date column ready')
-    await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS pickup_time VARCHAR(50);`)
-    console.log('[DB Migrate] ✅ pickup_time column ready')
-    await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS is_viewed_exception BOOLEAN DEFAULT false;`)
-    console.log('[DB Migrate] ✅ is_viewed_exception column ready')
-  } catch (e: any) {
-    console.error('[DB Migrate] migration failed:', e.message)
-    globalForDb.migrationPromise = undefined;
-    throw e;
-  }
-}
 
-function ensureMigration(): Promise<void> {
-  if (!globalForDb.migrationPromise) {
-    globalForDb.migrationPromise = runMigration()
-  }
-  return globalForDb.migrationPromise
-}
 
 async function transaction<T>(callback: (client: { query: (text: string, params?: any[]) => Promise<any> }) => Promise<T>): Promise<T> {
   const pool = getPool()
@@ -78,6 +55,4 @@ async function transaction<T>(callback: (client: { query: (text: string, params?
 export const db = {
   query: (text: string, params?: any[]) => getPool().query(text, params),
   transaction,
-  /** Await this before any query that touches pickup_date / pickup_time */
-  ensureMigration,
 }

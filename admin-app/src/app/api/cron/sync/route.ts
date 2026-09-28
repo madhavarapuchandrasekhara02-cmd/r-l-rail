@@ -104,7 +104,7 @@ export async function GET(req: Request) {
           await client.query("UPDATE shipments SET tracking_status = 'Delivered' WHERE order_id = ANY($1)", [deliveredIds])
         }
         if (rtoIds.length > 0) {
-          await client.query("UPDATE orders SET status = 'RTO', updated_at = $1 WHERE id = ANY($2) AND status != 'RTO'", [now, rtoIds])
+          await client.query("UPDATE orders SET status = 'RTO', updated_at = $1, is_viewed_exception = false WHERE id = ANY($2) AND status != 'RTO'", [now, rtoIds])
           await client.query("UPDATE shipments SET tracking_status = 'RTO' WHERE order_id = ANY($1)", [rtoIds])
         }
       })
@@ -135,7 +135,7 @@ export async function GET(req: Request) {
       const staleDate = new Date()
       staleDate.setHours(staleDate.getHours() - 48)
       const staleResult = await db.query(
-        "UPDATE orders SET status = 'Cancelled', updated_at = $1 WHERE status = 'Pending' AND created_at < $2",
+        "UPDATE orders SET status = 'Cancelled', updated_at = $1, is_viewed_exception = false WHERE status = 'Pending' AND created_at < $2",
         [new Date().toISOString(), staleDate.toISOString()]
       )
       staleCleaned = staleResult.rowCount || 0

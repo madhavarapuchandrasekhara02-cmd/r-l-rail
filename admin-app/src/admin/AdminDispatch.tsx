@@ -31,10 +31,7 @@ import {
 export default function AdminDispatch() {
   const isNewException = (order: any) => {
     if (!['Cancelled', 'RTO', 'Returned'].includes(order.status)) return false;
-    if (order.is_viewed_exception) return false;
-    const timestamp = new Date(order.updated_at || order.created_at).getTime();
-    const now = Date.now();
-    return (now - timestamp) <= 48 * 60 * 60 * 1000;
+    return !order.is_viewed_exception;
   };
 
   const [loading, setLoading] = useState(true)
@@ -145,7 +142,7 @@ export default function AdminDispatch() {
   }
 
   // Group items by tabs
-  const { actionOrders, awaitingOrders, inTransitOrders, deliveredOrders, exceptionOrders, allOrdersList } = useMemo(() => {
+  const { actionOrders, awaitingOrders, inTransitOrders, deliveredOrders, returnedOrders, cancelledOrders, allOrdersList } = useMemo(() => {
     const q = searchQuery.toLowerCase()
     
     let allOrders = orders.map(o => {
@@ -384,7 +381,7 @@ export default function AdminDispatch() {
       const res = await reshipOrderMutation.mutateAsync({ orderId })
       if (res.success) {
         toast.success(`${res.orderNumber} ready for reshipping in New Orders!`)
-        setActiveTab('action')
+        setActiveTab('new')
         await loadData()
       } else {
         toast.error(res.error || 'Failed to reship order')
@@ -403,8 +400,8 @@ export default function AdminDispatch() {
     } 
     // 2. If range parameters are entered, filter by range
     else if (rangeFrom || rangeTo) {
-      const start = rangeFrom ? parseInt(rangeFrom, 10) : 0;
-      const end = rangeTo ? parseInt(rangeTo, 10) : 999999;
+      const start = rangeFrom ? parseInt(rangeFrom.replace(/[^0-9]/g, ''), 10) : 0;
+      const end = rangeTo ? parseInt(rangeTo.replace(/[^0-9]/g, ''), 10) : 999999;
       targetOrders = actionOrders.filter(o => {
         const oNum = parseInt(o.order_number?.replace(/[^0-9]/g, '') || '0', 10);
         return oNum >= start && oNum <= end;
@@ -464,8 +461,8 @@ export default function AdminDispatch() {
         return
       }
 
-      const start = Math.min(parseInt(rangeModalFromId, 10), parseInt(rangeModalToId, 10))
-      const end = Math.max(parseInt(rangeModalFromId, 10), parseInt(rangeModalToId, 10))
+      const start = Math.min(parseInt(rangeModalFromId.replace(/[^0-9]/g, ''), 10), parseInt(rangeModalToId.replace(/[^0-9]/g, ''), 10))
+      const end = Math.max(parseInt(rangeModalFromId.replace(/[^0-9]/g, ''), 10), parseInt(rangeModalToId.replace(/[^0-9]/g, ''), 10))
 
       if (isNaN(start) || isNaN(end)) {
         toast.error("Invalid range numbers entered.")
@@ -781,7 +778,7 @@ export default function AdminDispatch() {
           </div>
         </div>
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full md:w-auto">
-          {activeTab === 'action' && (
+          {activeTab === 'new' && (
             <button
               onClick={handleGenerateLabels}
               disabled={selectedOrderIds.length === 0 || generateLabelsMutation.isPending}
@@ -792,7 +789,7 @@ export default function AdminDispatch() {
             </button>
           )}
 
-          {activeTab === 'awaiting' && (
+          {activeTab === 'ready' && (
             <button
               onClick={() => {
                 setExpectedPkgCount(selectedOrderIds.length || 1)
@@ -805,7 +802,7 @@ export default function AdminDispatch() {
             </button>
           )}
           
-          {activeTab === 'action' && (
+          {activeTab === 'new' && (
             <button
               onClick={handlePrintUnserviceableAction}
               className="h-9 px-4 bg-white border border-[#E5C492] text-[#4A3525] hover:bg-[#FAF3E8] rounded-xl text-[10px] font-sans font-bold uppercase tracking-wider transition-all flex items-center gap-2 active:scale-[0.98] flex-1 sm:flex-none justify-center"
@@ -814,7 +811,7 @@ export default function AdminDispatch() {
             </button>
           )}
 
-          {activeTab === 'awaiting' && (
+          {activeTab === 'ready' && (
             <button
               onClick={handlePrintSelected}
               disabled={selectedOrderIds.length === 0}
@@ -889,9 +886,25 @@ export default function AdminDispatch() {
                           'bg-gray-50 text-gray-700 border-gray-100'
                         }`}>{o.status}</span>
                         {isNewException(o) && (
-                          <span className="shrink-0 bg-red-100 text-red-700 border border-red-200 text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full shadow-sm animate-pulse">
-                            NEW
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="shrink-0 bg-red-100 text-red-700 border border-red-200 text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full shadow-sm animate-pulse">
+                              NEW
+                            </span>
+                            <button
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                try {
+                                  await markExceptionViewedMutation.mutateAsync({ id: o.id });
+                                  loadData();
+                                } catch (err) {
+                                  console.error(err);
+                                }
+                              }}
+                              className="text-[9px] px-2 py-0.5 bg-white border border-gray-200 rounded text-gray-600 hover:bg-gray-50 uppercase tracking-widest font-bold"
+                            >
+                              Viewed
+                            </button>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -921,7 +934,7 @@ export default function AdminDispatch() {
                               {waybill.startsWith('MANUAL-') ? `Code: ${waybill}` : `AWB: ${waybill}`}
                             </span>
                           </div>
-                          {activeTab === 'intransit' && (
+                          {activeTab === 'on_the_way' && (
                             <button
                               onClick={async (e) => {
                                 e.stopPropagation()
@@ -947,7 +960,7 @@ export default function AdminDispatch() {
                         <div className="flex items-center justify-between w-full flex-wrap gap-1.5">
                           <span className="font-mono text-[9px] text-[#B37943] font-bold">AWB: {waybill}</span>
                           <div className="flex items-center gap-2">
-                            {activeTab === 'intransit' && (
+                            {activeTab === 'on_the_way' && (
                               <button
                                 onClick={async (e) => {
                                   e.stopPropagation()
@@ -1140,7 +1153,7 @@ export default function AdminDispatch() {
                                 <span className="font-mono text-[9px] text-rose-900 font-bold">
                                   {waybill.startsWith('MANUAL-') ? `Code: ${waybill}` : `AWB: ${waybill}`}
                                 </span>
-                                {activeTab === 'intransit' && (
+                                {activeTab === 'on_the_way' && (
                                   <button
                                     onClick={async () => {
                                       try {
@@ -1168,7 +1181,7 @@ export default function AdminDispatch() {
                           <div className="flex flex-col items-end gap-1">
                             <span className="font-mono text-[9px] text-[#B37943] font-bold">AWB: {waybill}</span>
                             <button onClick={() => triggerLabelDownload([waybill])} className="text-[9px] text-[#4A3525] hover:text-[#B37943] uppercase tracking-widest font-bold underline cursor-pointer">Download</button>
-                            {activeTab === 'intransit' && (
+                            {activeTab === 'on_the_way' && (
                               <button
                                 onClick={async () => {
                                   try {
@@ -1252,7 +1265,7 @@ export default function AdminDispatch() {
                       {resultsData.packages?.length || 0} Labels Successfully Generated
                     </h4>
                     <p className="text-[10px] text-emerald-600 font-medium mt-1 font-sans">
-                      These orders have been moved to the <strong className="text-emerald-700">Awaiting Courier</strong> tab.
+                      These orders have been moved to the <strong className="text-emerald-700">Ready for Pickup</strong> tab.
                     </p>
                   </div>
                 </div>

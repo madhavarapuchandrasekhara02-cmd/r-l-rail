@@ -75,6 +75,10 @@ export default function AdminFinance() {
   // Pagination
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 10
+  
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [selectedMonth, selectedYear, businessState])
 
   const yearNum = parseInt(selectedYear)
   const startDate = new Date(yearNum, parseInt(selectedMonth) - 1, 1).toISOString()
@@ -189,7 +193,7 @@ export default function AdminFinance() {
   const dynamicRates = useMemo(() => {
     const rates = new Set<number>()
     processedOrders.forEach((o) => {
-      if (o.status !== 'Cancelled') {
+      if (o.status !== 'Cancelled' && o.status !== 'RTO' && o.status !== 'Returned') {
         o.items.forEach((item: any) => {
           if (typeof item.gstRate === 'number') {
             rates.add(item.gstRate)
@@ -217,7 +221,7 @@ export default function AdminFinance() {
       }
     })
 
-    const netRevenue = grossRevenue - refundAmount
+    const netRevenue = grossRevenue
 
     return {
       totalOrders: orders.length,
@@ -296,7 +300,7 @@ export default function AdminFinance() {
         let totalGstSum = 0
 
         processedOrders.forEach(o => {
-          if (o.status !== 'Cancelled') {
+          if (o.status !== 'Cancelled' && o.status !== 'RTO' && o.status !== 'Returned') {
             o.items.forEach((item: any) => {
               if (item.gstRate === rate) {
                 baseSum += item.taxable
@@ -487,7 +491,7 @@ export default function AdminFinance() {
         let totalGst = 0
 
         processedOrders.forEach(o => {
-          if (o.status !== 'Cancelled') {
+          if (o.status !== 'Cancelled' && o.status !== 'RTO' && o.status !== 'Returned') {
             o.items.forEach((item: any) => {
               if (item.gstRate === rate) {
                 taxableSum += item.taxable
@@ -593,7 +597,7 @@ export default function AdminFinance() {
       const csvRows = [headers.join(',')]
 
       processedOrders.forEach(o => {
-        if (o.status !== 'Cancelled') {
+        if (o.status !== 'Cancelled' && o.status !== 'RTO' && o.status !== 'Returned') {
           const dateStr = new Date(o.created_at).toLocaleDateString('en-GB') // DD/MM/YYYY format for Tally
           const isSameState = (o.state || '').trim().toLowerCase() === businessState.trim().toLowerCase()
           
@@ -861,7 +865,7 @@ export default function AdminFinance() {
                     let totalGst = 0
 
                     processedOrders.forEach((o) => {
-                      if (o.status !== 'Cancelled') {
+                      if (o.status !== 'Cancelled' && o.status !== 'RTO' && o.status !== 'Returned') {
                         o.items.forEach((item: any) => {
                           if (item.gstRate === rate) {
                             taxableSum += item.taxable
@@ -947,11 +951,11 @@ export default function AdminFinance() {
                       <td className="py-4 px-4 text-right font-bold">₹{o.totalGross.toFixed(2)}</td>
                       <td className="py-4 px-4 text-center">
                         <span className={`px-2 py-0.5 rounded-full text-[8px] font-sans font-bold uppercase tracking-wider ${
-                          o.status === 'Cancelled'
+                          ['Cancelled', 'RTO', 'Returned'].includes(o.status)
                             ? 'bg-rose-50 text-rose-700 border border-rose-100'
                             : 'bg-green-50 text-green-700 border border-green-100'
                         }`}>
-                          {o.status === 'Cancelled' ? 'Cancelled' : 'Settled'}
+                          {['Cancelled', 'RTO', 'Returned'].includes(o.status) ? o.status : 'Settled'}
                         </span>
                       </td>
                     </tr>

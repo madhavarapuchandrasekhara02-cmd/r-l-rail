@@ -34,11 +34,12 @@ export default function AdminOrders() {
   const [toOrderNum, setToOrderNum] = useState('')
   const [filterTab, setFilterTab] = useState<'date' | 'range'>('date')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
-  const [cancelConfirm, setCancelConfirm] = useState<{ id: string } | null>(null)
+  const [cancelConfirm, setCancelConfirm] = useState<{ id: string, orderNumber: string } | null>(null)
 
   const handleStatusChange = (orderId: string, newStatus: string) => {
     if (newStatus === 'Cancelled') {
-      setCancelConfirm({ id: orderId });
+      const order = orders.find(o => o.id === orderId);
+      setCancelConfirm({ id: orderId, orderNumber: order?.order_number || 'Unknown' });
     } else {
       updateStatus(orderId, newStatus);
     }
@@ -721,8 +722,8 @@ export default function AdminOrders() {
                       STATUS_OPTIONS.find(s => s.value === selectedOrder.status)?.color || 'bg-white'
                     }`}
                   >
-                    {SELECTABLE_STATUS_OPTIONS.map(opt => (
-                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    {[...SELECTABLE_STATUS_OPTIONS, ...(['Returned', 'RTO', 'Delivered'].includes(selectedOrder.status) ? [{ value: selectedOrder.status, label: selectedOrder.status }] : [])].map(opt => (
+                      <option key={opt.value} value={opt.value} disabled={['Returned', 'RTO', 'Delivered'].includes(opt.value)}>{opt.label}</option>
                     ))}
                   </select>
                 </div>
@@ -825,13 +826,13 @@ export default function AdminOrders() {
       )}
 
       {cancelConfirm && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-white rounded-[2rem] max-w-md w-full overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
             <div className="p-8 text-center space-y-4 bg-gradient-to-b from-rose-50/50 to-white">
               <div className="mx-auto w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mb-6 shadow-sm">
                 <AlertCircle className="w-8 h-8" />
               </div>
-              <h2 className="text-2xl font-serif text-[#4A3525]">Cancel Order?</h2>
+              <h2 className="text-2xl font-serif text-[#4A3525]">Cancel Order {cancelConfirm.orderNumber}?</h2>
               <p className="text-[#B37943] text-sm leading-relaxed">
                 Are you sure you want to cancel this order? This action <strong className="text-rose-600">cannot be undone</strong>. 
                 If a shipping label has already been generated, please go to your Delhivery Partner Portal to cancel the delivery in order to get your shipping charge refunded.

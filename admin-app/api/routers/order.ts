@@ -10,7 +10,7 @@ const VALID_TRANSITIONS: Record<string, string[]> = {
   'Paid': ['Packed', 'Cancelled'],
   'Packed': ['Shipped', 'Cancelled'],
   'Shipped': ['Delivered', 'Cancelled', 'Returned', 'RTO'],
-  'Delivered': [],
+  'Delivered': ['Returned'],
   'Cancelled': [],
   'Returned': [],
   'RTO': [],
@@ -208,6 +208,7 @@ export const orderRouter = createRouter({
         }
         return { success: true, order: result.rows[0] }
       } catch (err: any) {
+        if (err instanceof TRPCError) throw err
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: err.message })
       }
     }),
@@ -237,7 +238,7 @@ export const orderRouter = createRouter({
 
         // 2. Atomic update to prevent race conditions (H4 fix)
         const updateResult = await db.query(
-          'UPDATE orders SET status = $1, updated_at = $2 WHERE id = $3 AND status = $4 RETURNING *',
+          'UPDATE orders SET status = $1, updated_at = $2, is_viewed_exception = false WHERE id = $3 AND status = $4 RETURNING *',
           [input.status, new Date().toISOString(), input.id, currentStatus]
         )
 

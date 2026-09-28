@@ -517,7 +517,7 @@ export const dispatchRouter = createRouter({
 
           // b) Reset order to Paid with pickup_date/time cleared (so checkbox is not disabled)
           await client.query(
-            'UPDATE orders SET status = $1, pickup_date = NULL, pickup_time = NULL, updated_at = $2 WHERE id = $3',
+            'UPDATE orders SET status = $1, pickup_date = NULL, pickup_time = NULL, is_viewed_exception = false, updated_at = $2 WHERE id = $3',
             ['Paid', new Date().toISOString(), input.orderId]
           )
         })
@@ -711,12 +711,12 @@ export const dispatchRouter = createRouter({
             hasChanges = true
           }
           if (rtoIds.length > 0) {
-            await client.query("UPDATE orders SET status = 'RTO', updated_at = $1 WHERE id = ANY($2) AND status != 'RTO'", [now, rtoIds])
+            await client.query("UPDATE orders SET status = 'RTO', updated_at = $1, is_viewed_exception = false WHERE id = ANY($2) AND status != 'RTO'", [now, rtoIds])
             await client.query("UPDATE shipments SET tracking_status = 'RTO' WHERE order_id = ANY($1)", [rtoIds])
             hasChanges = true
           }
           if (cancelledIds.length > 0) {
-            await client.query("UPDATE orders SET status = 'Cancelled', updated_at = $1 WHERE id = ANY($2) AND status NOT IN ('Delivered','Cancelled')", [now, cancelledIds])
+            await client.query("UPDATE orders SET status = 'Cancelled', updated_at = $1, is_viewed_exception = false WHERE id = ANY($2) AND status NOT IN ('Delivered','Cancelled')", [now, cancelledIds])
             await client.query("UPDATE shipments SET tracking_status = 'Cancelled' WHERE order_id = ANY($1)", [cancelledIds])
             hasChanges = true
           }
