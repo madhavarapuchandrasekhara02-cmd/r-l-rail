@@ -18,6 +18,8 @@ const STATUS_OPTIONS = [
   { value: 'RTO', label: 'RTO', color: 'bg-red-50 text-red-700 border-red-200' },
 ]
 
+const SELECTABLE_STATUS_OPTIONS = STATUS_OPTIONS.filter(opt => opt.value !== 'Returned' && opt.value !== 'RTO')
+
 export default function AdminOrders() {
   const [orders, setOrders] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -32,6 +34,15 @@ export default function AdminOrders() {
   const [toOrderNum, setToOrderNum] = useState('')
   const [filterTab, setFilterTab] = useState<'date' | 'range'>('date')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
+  const [cancelConfirm, setCancelConfirm] = useState<{ id: string } | null>(null)
+
+  const handleStatusChange = (orderId: string, newStatus: string) => {
+    if (newStatus === 'Cancelled') {
+      setCancelConfirm({ id: orderId });
+    } else {
+      updateStatus(orderId, newStatus);
+    }
+  }
 
   const updateStatusMutation = trpc.order.updateStatus.useMutation()
 
@@ -570,13 +581,13 @@ export default function AdminOrders() {
                 <div className="flex items-center gap-3">
                    <select 
                     value={order.status}
-                    onChange={(e) => updateStatus(order.id, e.target.value)}
+                    onChange={(e) => handleStatusChange(order.id, e.target.value)}
                     disabled={updatingId === order.id}
                     className={`text-[8px] font-bold uppercase tracking-widest px-2 py-1 rounded border focus:outline-none appearance-none cursor-pointer text-center ${
                       STATUS_OPTIONS.find(s => s.value === order.status)?.color || 'bg-[#F0E6D9]'
                     }`}
                   >
-                    {STATUS_OPTIONS.map(opt => (
+                    {SELECTABLE_STATUS_OPTIONS.map(opt => (
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
                     ))}
                   </select>
@@ -661,13 +672,13 @@ export default function AdminOrders() {
                       <div className="relative inline-block">
                         <select 
                           value={order.status}
-                          onChange={(e) => updateStatus(order.id, e.target.value)}
+                          onChange={(e) => handleStatusChange(order.id, e.target.value)}
                           disabled={updatingId === order.id}
                           className={`text-[10px] font-bold uppercase tracking-widest px-4 py-2 rounded-xl border focus:outline-none appearance-none cursor-pointer hover:shadow-md transition-all pr-8 ${
                             STATUS_OPTIONS.find(s => s.value === order.status)?.color || 'bg-[#F0E6D9]'
                           }`}
                         >
-                          {STATUS_OPTIONS.map(opt => (
+                          {SELECTABLE_STATUS_OPTIONS.map(opt => (
                             <option key={opt.value} value={opt.value}>{opt.label}</option>
                           ))}
                         </select>
@@ -705,12 +716,12 @@ export default function AdminOrders() {
                   <h2 className="text-lg font-bold text-[#4A3525]">{selectedOrder.order_number}</h2>
                   <select 
                     value={selectedOrder.status}
-                    onChange={(e) => updateStatus(selectedOrder.id, e.target.value)}
+                    onChange={(e) => handleStatusChange(selectedOrder.id, e.target.value)}
                     className={`text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded border focus:outline-none appearance-none cursor-pointer ${
                       STATUS_OPTIONS.find(s => s.value === selectedOrder.status)?.color || 'bg-white'
                     }`}
                   >
-                    {STATUS_OPTIONS.map(opt => (
+                    {SELECTABLE_STATUS_OPTIONS.map(opt => (
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
                     ))}
                   </select>
@@ -808,6 +819,40 @@ export default function AdminOrders() {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {cancelConfirm && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-white rounded-[2rem] max-w-md w-full overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div className="p-8 text-center space-y-4 bg-gradient-to-b from-rose-50/50 to-white">
+              <div className="mx-auto w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mb-6 shadow-sm">
+                <AlertCircle className="w-8 h-8" />
+              </div>
+              <h2 className="text-2xl font-serif text-[#4A3525]">Cancel Order?</h2>
+              <p className="text-[#B37943] text-sm leading-relaxed">
+                Are you sure you want to cancel this order? This action <strong className="text-rose-600">cannot be undone</strong>. 
+                If a shipping label has already been generated, you must also manually cancel the pickup on the Delhivery portal to prevent being charged.
+              </p>
+            </div>
+            <div className="p-4 bg-[#FAF9F6] border-t border-[#E5C492]/20 flex gap-3">
+              <button
+                onClick={() => setCancelConfirm(null)}
+                className="flex-1 px-4 py-3.5 bg-white border border-[#E5C492] text-[#4A3525] rounded-xl font-bold uppercase tracking-wider text-[10px] hover:bg-[#FAF3E8] transition-colors"
+              >
+                No, Keep Order
+              </button>
+              <button
+                onClick={() => {
+                  updateStatus(cancelConfirm.id, 'Cancelled')
+                  setCancelConfirm(null)
+                }}
+                className="flex-1 px-4 py-3.5 bg-rose-600 text-white rounded-xl font-bold uppercase tracking-wider text-[10px] hover:bg-rose-700 transition-colors shadow-md shadow-rose-600/20"
+              >
+                Yes, Cancel Order
+              </button>
             </div>
           </div>
         </div>
