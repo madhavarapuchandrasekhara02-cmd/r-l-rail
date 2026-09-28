@@ -834,7 +834,7 @@ export default function AdminOrders() {
               <h2 className="text-2xl font-serif text-[#4A3525]">Cancel Order?</h2>
               <p className="text-[#B37943] text-sm leading-relaxed">
                 Are you sure you want to cancel this order? This action <strong className="text-rose-600">cannot be undone</strong>. 
-                If a shipping label has already been generated, you must also manually cancel the pickup on the Delhivery portal to prevent being charged.
+                If a shipping label has already been generated, please go to your Delhivery Partner Portal to cancel the delivery in order to get your shipping charge refunded.
               </p>
             </div>
             <div className="p-4 bg-[#FAF9F6] border-t border-[#E5C492]/20 flex gap-3">

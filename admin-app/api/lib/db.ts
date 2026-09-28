@@ -43,6 +43,8 @@ async function runMigration(): Promise<void> {
     console.log('[DB Migrate] ✅ pickup_date column ready')
     await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS pickup_time VARCHAR(50);`)
     console.log('[DB Migrate] ✅ pickup_time column ready')
+    await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS is_viewed_exception BOOLEAN DEFAULT false;`)
+    console.log('[DB Migrate] ✅ is_viewed_exception column ready')
   } catch (e: any) {
     console.error('[DB Migrate] migration failed:', e.message)
     globalForDb.migrationPromise = undefined;

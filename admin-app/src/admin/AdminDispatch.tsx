@@ -31,6 +31,7 @@ import {
 export default function AdminDispatch() {
   const isNewException = (order: any) => {
     if (!['Cancelled', 'RTO', 'Returned'].includes(order.status)) return false;
+    if (order.is_viewed_exception) return false;
     const timestamp = new Date(order.updated_at || order.created_at).getTime();
     const now = Date.now();
     return (now - timestamp) <= 48 * 60 * 60 * 1000;
@@ -40,7 +41,7 @@ export default function AdminDispatch() {
   const [orders, setOrders] = useState<any[]>([])
   const [shipments, setShipments] = useState<any[]>([])
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([])
-  const [activeTab, setActiveTab] = useState<'action' | 'awaiting' | 'intransit' | 'delivered' | 'exceptions'>('action')
+  const [activeTab, setActiveTab] = useState<'new' | 'ready' | 'on_the_way' | 'delivered' | 'returned' | 'cancelled'>('new')
   const [searchQuery, setSearchQuery] = useState('')
   const [shipmentResults, setShipmentResults] = useState<any>(null)
   const [showResultsModal, setShowResultsModal] = useState(false)
@@ -79,6 +80,7 @@ export default function AdminDispatch() {
   const markOrderDeliveredMutation = trpc.dispatch.markOrderDelivered.useMutation()
   const deleteOrderMutation = trpc.order.delete.useMutation()
   const reshipOrderMutation = trpc.dispatch.reshipOrder.useMutation()
+  const markExceptionViewedMutation = trpc.order.markExceptionViewed.useMutation()
 
   const { data: listData, refetch: refetchOrders, isLoading: isLoadingOrders } = trpc.order.list.useQuery({ limit: 500 })
   const { data: shipmentsData, refetch: refetchShipments, isLoading: isLoadingShipments } = trpc.dispatch.getRecentShipments.useQuery()
@@ -204,10 +206,8 @@ export default function AdminDispatch() {
       return bNum - aNum
     })
     
-    const exceptionOrders = filtered.filter(o => {
-      if (o.status === 'Returned' || o.status === 'RTO' || o.status === 'Cancelled') {
-        return true
-      }
+    const returnedOrders = filtered.filter(o => {
+      if (o.status === 'Returned' || o.status === 'RTO') return true
       const s = o.shipments?.[0]
       if (!s) return false
       const status = (s.tracking_status || '').toLowerCase()
@@ -222,14 +222,25 @@ export default function AdminDispatch() {
       return bNum - aNum
     })
 
-    return { actionOrders, awaitingOrders, inTransitOrders, deliveredOrders, exceptionOrders, allOrdersList: filtered }
+    const cancelledOrders = filtered.filter(o => o.status === 'Cancelled').sort((a, b) => {
+      const timeA = new Date(a.updated_at || a.created_at).getTime()
+      const timeB = new Date(b.updated_at || b.created_at).getTime()
+      if (timeA !== timeB) return timeB - timeA
+      
+      const aNum = parseInt(a.order_number?.replace(/[^0-9]/g, '') || '0', 10)
+      const bNum = parseInt(b.order_number?.replace(/[^0-9]/g, '') || '0', 10)
+      return bNum - aNum
+    })
+
+    return { actionOrders, awaitingOrders, inTransitOrders, deliveredOrders, returnedOrders, cancelledOrders, allOrdersList: filtered }
   }, [orders, searchQuery, shipments, rangeFrom, rangeTo])
 
   const currentList = 
-    activeTab === 'action' ? actionOrders :
-    activeTab === 'awaiting' ? awaitingOrders :
-    activeTab === 'intransit' ? inTransitOrders :
-    activeTab === 'delivered' ? deliveredOrders : exceptionOrders
+    activeTab === 'new' ? actionOrders :
+    activeTab === 'ready' ? awaitingOrders :
+    activeTab === 'on_the_way' ? inTransitOrders :
+    activeTab === 'delivered' ? deliveredOrders :
+    activeTab === 'returned' ? returnedOrders : cancelledOrders
 
   // Ghost Array Preventer
   useEffect(() => {
@@ -625,24 +636,30 @@ export default function AdminDispatch() {
       })()}
 
       {/* Responsive Tabs & Alternative Courier Dropdown Row */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-2">
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 w-full flex-1">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 mb-2">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2 w-full flex-1">
           {[
-            { id: 'action', label: 'New Orders', count: actionOrders.length, desc: 'To Pack' },
-            { id: 'awaiting', label: 'Ready for Pickup', count: awaitingOrders.length, desc: 'Packed' },
-            { id: 'intransit', label: 'On the Way', count: inTransitOrders.length, desc: 'Shipped' },
+            { id: 'new', label: 'New Orders', count: actionOrders.length, desc: 'To Pack' },
+            { id: 'ready', label: 'Ready for Pickup', count: awaitingOrders.length, desc: 'Packed' },
+            { id: 'on_the_way', label: 'On the Way', count: inTransitOrders.length, desc: 'Shipped' },
             { id: 'delivered', label: 'Delivered', count: deliveredOrders.length, desc: 'Done' },
-            { id: 'exceptions', label: 'Issues', count: exceptionOrders.length, desc: 'Needs Help' },
+            { id: 'returned', label: 'Returned / RTO', count: returnedOrders.length, desc: 'Failed Delivery', badge: returnedOrders.filter(o => isNewException(o)).length },
+            { id: 'cancelled', label: 'Cancelled', count: cancelledOrders.length, desc: 'Client Cancelled', badge: cancelledOrders.filter(o => isNewException(o)).length },
           ].map(tab => (
             <button
               key={tab.id}
               onClick={() => { setActiveTab(tab.id as any); setSelectedOrderIds([]) }}
-              className={`flex flex-col p-2.5 sm:p-3 rounded-2xl border transition-all text-left cursor-pointer ${
+              className={`relative flex flex-col p-2.5 sm:p-3 rounded-2xl border transition-all text-left cursor-pointer ${
                 activeTab === tab.id 
                   ? 'bg-[#4A3525] border-[#4A3525] text-white shadow-md' 
                   : 'bg-white border-[#E5C492]/80 text-[#4A3525] hover:bg-[#FAF9F6]'
               }`}
             >
+              {(tab.badge && tab.badge > 0) ? (
+                <div className="absolute -top-1.5 -right-1.5 bg-rose-600 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full shadow-md animate-in zoom-in ring-2 ring-white">
+                  {tab.badge}
+                </div>
+              ) : null}
               <div className="flex items-center justify-between w-full gap-1">
                 <span className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wider font-sans truncate ${activeTab === tab.id ? 'text-[#E5C492]' : 'text-[#B37943]'}`}>{tab.label}</span>
                 <span className={`text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 rounded-full shrink-0 ${activeTab === tab.id ? 'bg-white/10 text-white' : 'bg-[#FAF3E8] text-[#B37943]'}`}>{tab.count}</span>
@@ -653,10 +670,10 @@ export default function AdminDispatch() {
         </div>
 
         {/* Alternative Courier Dropdown */}
-        <div className="relative shrink-0 self-end lg:self-center w-full lg:w-auto">
+        <div className="relative shrink-0 self-end xl:self-center w-full xl:w-auto mt-2 xl:mt-0">
           <button 
             onClick={() => setShowAltDropdown(!showAltDropdown)}
-            className="w-full lg:w-auto h-10 px-4 bg-white border border-[#E5C492] hover:bg-[#FAF9F6] text-[#4A3525] rounded-2xl text-[10px] font-sans font-bold uppercase tracking-wider transition-all flex items-center justify-between lg:justify-center gap-1.5 cursor-pointer shadow-sm"
+            className="w-full xl:w-auto h-[4.5rem] px-6 bg-white border border-[#E5C492] hover:bg-[#FAF9F6] text-[#4A3525] rounded-2xl text-[11px] font-sans font-bold uppercase tracking-wider transition-all flex items-center justify-between xl:justify-center gap-2 cursor-pointer shadow-sm"
           >
             DTDC
             <span className={`transition-transform duration-200 ${showAltDropdown ? 'rotate-180' : ''}`}>▼</span>
@@ -1052,9 +1069,25 @@ export default function AdminDispatch() {
                             {o.status}
                           </span>
                           {isNewException(o) && (
-                            <span className="shrink-0 bg-red-100 text-red-700 border border-red-200 text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full shadow-sm animate-pulse">
-                              NEW
-                            </span>
+                            <div className="flex items-center gap-1 mt-1.5">
+                              <span className="shrink-0 bg-red-100 text-red-700 border border-red-200 text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full shadow-sm animate-pulse">
+                                NEW
+                              </span>
+                              <button
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  try {
+                                    await markExceptionViewedMutation.mutateAsync({ id: o.id });
+                                    loadData();
+                                  } catch (err) {
+                                    console.error(err);
+                                  }
+                                }}
+                                className="px-1.5 py-0.5 bg-white border border-gray-200 text-gray-500 rounded text-[7px] font-bold uppercase tracking-wider hover:bg-gray-50 cursor-pointer shadow-sm"
+                              >
+                                Viewed
+                              </button>
+                            </div>
                           )}
                         </div>
                       </td>

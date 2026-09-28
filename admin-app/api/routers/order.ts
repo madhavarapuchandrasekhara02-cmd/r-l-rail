@@ -195,6 +195,23 @@ export const orderRouter = createRouter({
       }
     }),
 
+  markExceptionViewed: adminMutation
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ input }) => {
+      try {
+        const result = await db.query(
+          'UPDATE orders SET is_viewed_exception = true WHERE id = $1 RETURNING *',
+          [input.id]
+        )
+        if (result.rows.length === 0) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'Order not found' })
+        }
+        return { success: true, order: result.rows[0] }
+      } catch (err: any) {
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: err.message })
+      }
+    }),
+
   updateStatus: adminMutation
     .input(z.object({ id: z.string().uuid(), status: ORDER_STATUS_ENUM }))
     .mutation(async ({ input }) => {
