@@ -43,6 +43,7 @@ export default function AdminDispatch() {
   const [shipmentResults, setShipmentResults] = useState<any>(null)
   const [showResultsModal, setShowResultsModal] = useState(false)
   const [resultsData, setResultsData] = useState<any>(null)
+  const [reshipModalData, setReshipModalData] = useState<{ id: string, orderNumber: string } | null>(null)
   
   // Pickup form
   const [showPickupModal, setShowPickupModal] = useState(false)
@@ -375,10 +376,16 @@ export default function AdminDispatch() {
     }
   }
 
-  const handleReship = async (orderId: string, orderNumber: string) => {
-    if (!window.confirm(`Reship order ${orderNumber}? This will move it back to "New Orders" for a new label and pickup.`)) return
+  const handleReship = (orderId: string, orderNumber: string) => {
+    setReshipModalData({ id: orderId, orderNumber })
+  }
+
+  const executeReship = async () => {
+    if (!reshipModalData) return
+    const { id } = reshipModalData
+    setReshipModalData(null)
     try {
-      const res = await reshipOrderMutation.mutateAsync({ orderId })
+      const res = await reshipOrderMutation.mutateAsync({ orderId: id })
       if (res.success) {
         toast.success(`${res.orderNumber} ready for reshipping in New Orders!`)
         setActiveTab('new')
@@ -1403,6 +1410,56 @@ export default function AdminDispatch() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Reship Confirmation Modal */}
+      {reshipModalData && (
+        <div className="fixed inset-0 bg-[#4A3525]/40 backdrop-blur-sm z-[9999] flex items-center justify-center p-4" style={{ top: 0, left: 0, right: 0, bottom: 0, position: 'fixed' }}>
+          <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden border border-[#E5C492] animate-in zoom-in-95 duration-200">
+            <div className="p-5 bg-[#FAF9F6] border-b border-[#E5C492] flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-[#E5C492]/20 flex items-center justify-center">
+                  <RefreshCw className="w-5 h-5 text-[#B37943]" />
+                </div>
+                <div>
+                  <h3 className="font-serif text-[#4A3525] text-lg font-bold leading-tight">Reship Order</h3>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#B37943]">
+                    {reshipModalData.orderNumber}
+                  </p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setReshipModalData(null)} 
+                className="p-1.5 hover:bg-white rounded-xl transition-colors cursor-pointer text-[#4A3525]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="p-6">
+              <p className="text-sm text-[#735A47] font-medium leading-relaxed mb-8">
+                Are you sure you want to reship <strong className="text-[#4A3525]">{reshipModalData.orderNumber}</strong>?<br/><br/>
+                This will move the order back to <strong>New Orders</strong> so you can generate a new shipping label and schedule a new pickup.
+              </p>
+              
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setReshipModalData(null)}
+                  className="flex-1 py-3 px-4 bg-[#FAF3E8] hover:bg-[#F2E8D5] text-[#4A3525] text-sm font-bold rounded-2xl transition-all border border-[#E5C492] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={executeReship}
+                  className="flex-1 py-3 px-4 bg-[#4A3525] hover:bg-[#3A2A1D] text-white text-sm font-bold rounded-2xl shadow-md transition-all shadow-[#4A3525]/20 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Reship
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -27,10 +27,10 @@ import 'swiper/css/navigation';
 
 const YOUTUBE_SHORT_IDS = [
   "jkRwndtIiB8",
-  "xQknAlRnaM4",
-  "5WZoRVINXW4",
-  "CGrm1Iu6Otw",
-  "RvIgpcHUFWc"
+  "JG2-LmAjIWw",
+  "c_tBcJQ0vH4",
+  "bQsDuxGK-JM",
+  "CeytXRtNmQQ"
 ];
 
 declare global {
@@ -409,7 +409,7 @@ export default function RitualStories() {
         <div className="mt-6 md:mt-10 pb-10 flex flex-col sm:flex-row items-center justify-center gap-4 md:gap-8 px-4">
           <InstagramButton 
             href="https://www.instagram.com/sishika.vlogs?igsh=MWEzbzluNWk0dnhsbw==" 
-            label="Explore Rituals"
+            label="Explore Reels"
             className="w-full sm:w-auto"
           />
           <YouTubeButton 
