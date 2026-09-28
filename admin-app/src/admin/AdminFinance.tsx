@@ -106,7 +106,7 @@ export default function AdminFinance() {
 
   // Live client-side GST & HSN calculations (No database space or duplicate tables)
   const processedOrders = useMemo(() => {
-    return orders.map((order) => {
+    return orders.filter(o => o.status !== 'Pending').map((order) => {
       const invoiceNumber = order.invoice_number || order.order_number
 
       let totalGross = 0
@@ -208,7 +208,7 @@ export default function AdminFinance() {
     let paidOrdersCount = 0
 
     processedOrders.forEach((o) => {
-      if (o.status === 'Cancelled') {
+      if (o.status === 'Cancelled' || o.status === 'RTO' || o.status === 'Returned') {
         refundAmount += o.totalGross
       } else {
         grossRevenue += o.totalGross

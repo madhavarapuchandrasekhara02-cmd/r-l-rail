@@ -29,6 +29,13 @@ import {
 } from 'lucide-react'
 
 export default function AdminDispatch() {
+  const isNewException = (order: any) => {
+    if (!['Cancelled', 'RTO', 'Returned'].includes(order.status)) return false;
+    const timestamp = new Date(order.updated_at || order.created_at).getTime();
+    const now = Date.now();
+    return (now - timestamp) <= 48 * 60 * 60 * 1000;
+  };
+
   const [loading, setLoading] = useState(true)
   const [orders, setOrders] = useState<any[]>([])
   const [shipments, setShipments] = useState<any[]>([])
@@ -206,6 +213,10 @@ export default function AdminDispatch() {
       const status = (s.tracking_status || '').toLowerCase()
       return status.includes('undelivered') || status.includes('rto') || status.includes('exception')
     }).sort((a, b) => {
+      const timeA = new Date(a.updated_at || a.created_at).getTime()
+      const timeB = new Date(b.updated_at || b.created_at).getTime()
+      if (timeA !== timeB) return timeB - timeA
+      
       const aNum = parseInt(a.order_number?.replace(/[^0-9]/g, '') || '0', 10)
       const bNum = parseInt(b.order_number?.replace(/[^0-9]/g, '') || '0', 10)
       return bNum - aNum
@@ -850,15 +861,22 @@ export default function AdminDispatch() {
                           </span>
                         )}
                       </div>
-                      <span className={`text-[9px] font-bold font-sans uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0 ${
-                        o.status === 'Packed' ? 'bg-orange-50 text-orange-700 border-orange-100' :
-                        o.status === 'Shipped' ? 'bg-blue-50 text-blue-700 border-blue-100' :
-                        o.status === 'Paid' ? 'bg-green-50 text-green-700 border-green-100' :
-                        o.status === 'Returned' ? 'bg-purple-50 text-purple-700 border-purple-200' :
-                        o.status === 'RTO' ? 'bg-rose-50 text-rose-700 border-rose-200' :
-                        o.status === 'Cancelled' ? 'bg-red-50 text-red-700 border-red-200' :
-                        'bg-gray-50 text-gray-700 border-gray-100'
-                      }`}>{o.status}</span>
+                      <div className="flex items-center gap-2">
+                        <span className={`text-[9px] font-bold font-sans uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0 ${
+                          o.status === 'Packed' ? 'bg-orange-50 text-orange-700 border-orange-100' :
+                          o.status === 'Shipped' ? 'bg-blue-50 text-blue-700 border-blue-100' :
+                          o.status === 'Paid' ? 'bg-green-50 text-green-700 border-green-100' :
+                          o.status === 'Returned' ? 'bg-purple-50 text-purple-700 border-purple-200' :
+                          o.status === 'RTO' ? 'bg-rose-50 text-rose-700 border-rose-200' :
+                          o.status === 'Cancelled' ? 'bg-red-50 text-red-700 border-red-200' :
+                          'bg-gray-50 text-gray-700 border-gray-100'
+                        }`}>{o.status}</span>
+                        {isNewException(o) && (
+                          <span className="shrink-0 bg-red-100 text-red-700 border border-red-200 text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full shadow-sm animate-pulse">
+                            NEW
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div className="text-[11px] text-[#4A3525] font-semibold">{o.customer_name} <span className="text-[9px] text-[#B37943] font-normal">({o.customer_phone})</span></div>
@@ -1021,17 +1039,24 @@ export default function AdminDispatch() {
                         <div className="text-[10px] text-[#B37943]">{o.city}, {o.state} - <strong>{o.pincode}</strong></div>
                       </td>
                       <td className="py-4 px-4 text-center">
-                        <span className={`px-2 py-1 rounded-full font-bold text-[9px] tracking-wider uppercase border ${
-                          o.status === 'Packed' ? 'bg-orange-50 text-orange-700 border-orange-100' :
-                          o.status === 'Shipped' ? 'bg-blue-50 text-blue-700 border-blue-100' :
-                          o.status === 'Paid' ? 'bg-green-50 text-green-700 border-green-100' :
-                          o.status === 'Returned' ? 'bg-purple-50 text-purple-700 border-purple-200' :
-                          o.status === 'RTO' ? 'bg-rose-50 text-rose-700 border-rose-200' :
-                          o.status === 'Cancelled' ? 'bg-red-50 text-red-700 border-red-200' :
-                          'bg-gray-50 text-gray-700 border-gray-100'
-                        }`}>
-                          {o.status}
-                        </span>
+                        <div className="flex flex-col items-center gap-1.5 justify-center">
+                          <span className={`px-2 py-1 rounded-full font-bold text-[9px] tracking-wider uppercase border ${
+                            o.status === 'Packed' ? 'bg-orange-50 text-orange-700 border-orange-100' :
+                            o.status === 'Shipped' ? 'bg-blue-50 text-blue-700 border-blue-100' :
+                            o.status === 'Paid' ? 'bg-green-50 text-green-700 border-green-100' :
+                            o.status === 'Returned' ? 'bg-purple-50 text-purple-700 border-purple-200' :
+                            o.status === 'RTO' ? 'bg-rose-50 text-rose-700 border-rose-200' :
+                            o.status === 'Cancelled' ? 'bg-red-50 text-red-700 border-red-200' :
+                            'bg-gray-50 text-gray-700 border-gray-100'
+                          }`}>
+                            {o.status}
+                          </span>
+                          {isNewException(o) && (
+                            <span className="shrink-0 bg-red-100 text-red-700 border border-red-200 text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full shadow-sm animate-pulse">
+                              NEW
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-4 px-4 text-right">
                         {(() => {
