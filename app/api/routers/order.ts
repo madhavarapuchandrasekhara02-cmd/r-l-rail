@@ -39,7 +39,7 @@ export const orderRouter = createRouter({
             `0${phone10}`
           ]
           ordersResult = await db.query(
-            'SELECT id, order_number, status, created_at, total, delivery_charge FROM orders WHERE customer_phone = ANY($1) ORDER BY created_at DESC',
+            "SELECT id, order_number, status, created_at, total, delivery_charge FROM orders WHERE customer_phone = ANY($1) AND status != 'Pending' ORDER BY created_at DESC",
             [phoneFormats]
           )
         } else {
@@ -52,7 +52,7 @@ export const orderRouter = createRouter({
             normalizedOrderNumber = cleanQuery.toUpperCase();
           }
           ordersResult = await db.query(
-            'SELECT id, order_number, status, created_at, total, delivery_charge FROM orders WHERE order_number = $1 ORDER BY created_at DESC',
+            "SELECT id, order_number, status, created_at, total, delivery_charge FROM orders WHERE order_number = $1 AND status != 'Pending' ORDER BY created_at DESC",
             [normalizedOrderNumber]
           )
         }
