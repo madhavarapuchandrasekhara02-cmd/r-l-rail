@@ -354,14 +354,14 @@ export default function TrackOrder() {
                   <motion.div 
                     initial={{ opacity: 0, y: 10 }} 
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-[#5B8C5A]/5 rounded-[32px] border border-[#5B8C5A]/20 shadow-lg p-6 md:p-8 flex items-center gap-5"
+                    className="bg-gradient-to-r from-[#5B8C5A]/8 to-[#5B8C5A]/4 rounded-2xl md:rounded-[28px] border border-[#5B8C5A]/15 p-4 md:p-6 flex items-center gap-3 md:gap-4"
                   >
-                    <div className="w-12 h-12 rounded-2xl bg-[#5B8C5A]/10 flex items-center justify-center shrink-0">
-                      <Calendar className="w-6 h-6 text-[#5B8C5A]" />
+                    <div className="w-10 h-10 md:w-11 md:h-11 rounded-xl bg-[#5B8C5A]/10 flex items-center justify-center shrink-0">
+                      <Calendar className="w-5 h-5 md:w-5.5 md:h-5.5 text-[#5B8C5A]" />
                     </div>
-                    <div>
-                      <p className="text-[10px] text-[#5B8C5A] font-bold uppercase tracking-widest">Expected Delivery</p>
-                      <p className="text-lg text-[#4A3525] font-serif font-bold mt-0.5">
+                    <div className="min-w-0">
+                      <p className="text-[9px] md:text-[10px] text-[#5B8C5A] font-bold uppercase tracking-[0.15em]">Expected Delivery</p>
+                      <p className="text-sm md:text-base text-[#4A3525] font-serif font-bold mt-0.5 truncate">
                         {trackingData.expectedDeliveryDate}
                       </p>
                     </div>
@@ -516,7 +516,7 @@ export default function TrackOrder() {
                   <motion.div 
                     initial={{ opacity: 0, scale: 0.95 }} 
                     animate={{ opacity: 1, scale: 1 }} 
-                    className="bg-white/80 backdrop-blur-md rounded-[32px] border border-[#E5C492]/20 shadow-2xl p-8 md:p-12 space-y-8"
+                    className="bg-white/80 backdrop-blur-md rounded-2xl md:rounded-[32px] border border-[#E5C492]/20 shadow-2xl p-5 md:p-12 space-y-6 md:space-y-8"
                   >
                       <div className="flex flex-col gap-4 w-full">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
@@ -554,31 +554,33 @@ export default function TrackOrder() {
                     ) : trackingData?.success ? (
                       <div className="pt-2">
                         {/* Headers */}
-                        <div className="grid grid-cols-[30px_1fr] md:grid-cols-[40px_1fr_1fr_1fr] gap-4 mb-4 pb-3 border-b border-[#EADCC8]/50 px-2 text-[10px] font-bold text-[#4A3525] uppercase tracking-widest">
-                          <div className="hidden md:block"></div>
+                        <div className="hidden md:grid grid-cols-[40px_1fr_1fr_1fr] gap-4 mb-4 pb-3 border-b border-[#EADCC8]/50 px-2 text-[10px] font-bold text-[#4A3525] uppercase tracking-widest">
+                          <div></div>
                           <div>Status</div>
-                          <div className="hidden md:block">Location</div>
-                          <div className="hidden md:block text-right">Time</div>
+                          <div>Location</div>
+                          <div className="text-right">Time</div>
                         </div>
 
-                        <div className="relative pl-6 space-y-8 max-h-[400px] overflow-y-auto custom-scrollbar">
+                        <div className="relative pl-5 md:pl-6 space-y-5 md:space-y-8 max-h-[400px] overflow-y-auto custom-scrollbar">
                           <div className="absolute left-[7px] top-2 bottom-2 w-[2px] bg-[#FAF3E8]" />
                           
                           {trackingData.activity?.map((scan: any, sIdx: number) => (
                             <div key={sIdx} className="relative flex gap-4 md:gap-6 items-start group">
                               {/* Bullet dot */}
-                              <div className={`w-3.5 h-3.5 rounded-full absolute left-[-0.5px] top-0.5 ring-4 ring-white transition-all duration-300 ${sIdx === 0 ? 'bg-[#B37943] w-4 h-4 left-[-1.5px]' : 'bg-[#EADCC8]'}`} />
+                              <div className={`rounded-full absolute ring-[3px] ring-white transition-all duration-300 ${sIdx === 0 ? 'w-3 h-3 bg-[#B37943] left-[-1px] top-0.5' : 'w-2.5 h-2.5 bg-[#EADCC8] left-0 top-1'}`} />
                               
-                              <div className="pl-4 w-full grid md:grid-cols-3 gap-1 md:gap-4 items-center">
-                                <div>
-                                  <span className={`text-xs font-bold uppercase tracking-wider ${sIdx === 0 ? 'text-[#B37943]' : 'text-[#4A3525]'}`}>{scan.status}</span>
-                                </div>
-                                <div className="flex items-center gap-2 text-xs text-[#4A3525] font-medium">
-                                  <MapPin className="w-3.5 h-3.5 text-[#4A3525] shrink-0" />
-                                  <span className="truncate">{scan.location}</span>
-                                </div>
-                                <div className="text-[11px] text-[#4A3525] font-mono md:text-right">
-                                  {scan.time}
+                              <div className="pl-4 w-full">
+                                <div className="md:grid md:grid-cols-3 md:gap-4 md:items-center">
+                                  <div>
+                                    <span className={`text-[11px] md:text-xs font-bold uppercase tracking-wider ${sIdx === 0 ? 'text-[#B37943]' : 'text-[#4A3525]'}`}>{scan.status}</span>
+                                  </div>
+                                  <div className="flex items-center gap-1.5 text-[11px] md:text-xs text-[#8B7355] md:text-[#4A3525] font-medium mt-0.5 md:mt-0">
+                                    <MapPin className="w-3 h-3 text-[#B37943] md:text-[#4A3525] shrink-0" />
+                                    <span className="truncate">{scan.location}</span>
+                                  </div>
+                                  <div className="text-[10px] md:text-[11px] text-[#8B7355] font-mono md:text-right mt-0.5 md:mt-0">
+                                    {scan.time}
+                                  </div>
                                 </div>
                               </div>
                             </div>

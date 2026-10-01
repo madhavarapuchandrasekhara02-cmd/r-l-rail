@@ -16,8 +16,7 @@ export default function CartDrawer() {
   const total = mounted ? getTotal() : 0
   const weight = mounted ? getTotalWeight() : 0
 
-  const deliveryCharge = 0; // Free shipping as a special offer
-  const freeDeliveryDiff = 0; // Always free
+  // Delivery charge is determined at checkout based on user state
 
   useEffect(() => {
     setMounted(true)
@@ -139,7 +138,7 @@ export default function CartDrawer() {
               </div>
               <div className="flex justify-between font-semibold text-[#4A3525] text-base pt-2 border-t border-[#E5C492]/20">
                 <span>Total Payable</span>
-                <span>₹{total + deliveryCharge}</span>
+                <span>₹{total} + Delivery</span>
               </div>
             </div>
             <button

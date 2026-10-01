@@ -58,7 +58,7 @@ export default function Checkout() {
   })
   const FREE_STATES = ['Andhra Pradesh', 'Telangana']
   const isFreeDelivery = FREE_STATES.includes(shippingInfo.state)
-  const deliveryChargeAmount = isFreeDelivery ? 0 : (deliveryConfigQuery.data?.amount ?? 0)
+  const deliveryChargeAmount = isFreeDelivery ? 0 : (deliveryConfigQuery.data?.amount ?? 30)
   const displayTotal = getTotal() + deliveryChargeAmount
   // PIN Code Auto-Resolution using our secure server-side proxy
   const pinCodeQuery = trpc.shipping.resolvePincode.useQuery(
@@ -533,7 +533,7 @@ export default function Checkout() {
                             </div>
                             <div className="pt-3 sm:pt-4 flex justify-between text-lg sm:text-xl font-serif">
                               <span className="text-[#4A3525]">Total to Pay</span>
-                              <span className="font-bold text-[#4A3525]">₹{backendTotal || displayTotal}</span>
+                              <span className="font-bold text-[#4A3525]">₹{backendTotal ?? displayTotal}</span>
                             </div>
                           </div>
                         </div>
@@ -585,7 +585,7 @@ export default function Checkout() {
                         disabled={loading || !browserConfirmed}
                         className="flex-1 h-11 sm:h-16 bg-[#2A1F16] text-[#FAF8F5] rounded-full font-bold uppercase tracking-widest sm:tracking-[0.2em] text-[11px] sm:text-xs md:text-sm hover:bg-[#1A130E] shadow-[0_4px_20px_rgba(42,31,22,0.4)] hover:shadow-[0_8px_25px_rgba(42,31,22,0.6)] transition-all duration-300 hover:-translate-y-1 active:scale-95 flex items-center justify-center gap-2 sm:gap-3 disabled:opacity-50 cursor-pointer"
                       >
-                        {loading ? 'Initializing Payment...' : `Complete Order • ₹${backendTotal || displayTotal}`}
+                        {loading ? 'Initializing Payment...' : `Complete Order • ₹${backendTotal ?? displayTotal}`}
                         <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-[#E5C492]" />
                       </button>
                     </div>
@@ -648,7 +648,7 @@ export default function Checkout() {
                   </div>
                   <div className="flex justify-between items-center pt-4 border-t border-[#E5C492]/20">
                     <span className="text-lg text-[#4A3525] font-serif">Total</span>
-                    <span className="text-2xl font-bold text-[#4A3525] font-sans">₹{backendTotal || displayTotal}</span>
+                    <span className="text-2xl font-bold text-[#4A3525] font-sans">₹{backendTotal ?? displayTotal}</span>
                   </div>
                 </div>
 
