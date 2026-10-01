@@ -349,6 +349,25 @@ export default function TrackOrder() {
                   </div>
                 </div>
 
+                {/* Expected Delivery Date — below Ritual Progress bar */}
+                {trackingData?.expectedDeliveryDate && ordStatus !== 'delivered' && !isManual && !isUnserviceable && (
+                  <motion.div 
+                    initial={{ opacity: 0, y: 10 }} 
+                    animate={{ opacity: 1, y: 0 }}
+                    className="bg-[#5B8C5A]/5 rounded-[32px] border border-[#5B8C5A]/20 shadow-lg p-6 md:p-8 flex items-center gap-5"
+                  >
+                    <div className="w-12 h-12 rounded-2xl bg-[#5B8C5A]/10 flex items-center justify-center shrink-0">
+                      <Calendar className="w-6 h-6 text-[#5B8C5A]" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-[#5B8C5A] font-bold uppercase tracking-widest">Expected Delivery</p>
+                      <p className="text-lg text-[#4A3525] font-serif font-bold mt-0.5">
+                        {trackingData.expectedDeliveryDate}
+                      </p>
+                    </div>
+                  </motion.div>
+                )}
+
                 {/* Alternative / DTDC Courier Message */}
                 {/* RTO Alert Banner */}
                 {ordStatus === 'rto' && (

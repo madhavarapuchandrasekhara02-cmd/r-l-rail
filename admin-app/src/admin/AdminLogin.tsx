@@ -26,7 +26,7 @@ export default function AdminLogin() {
       })
 
       if (data.success) {
-        router.push('/')
+        router.push('/orders')
       } else {
         setError('Login failed')
       }

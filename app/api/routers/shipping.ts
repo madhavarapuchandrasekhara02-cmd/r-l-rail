@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { createRouter, publicQuery } from '../trpc-middleware'
+import { db } from '../lib/db'
 
 import { env } from '../../src/lib/env'
 
@@ -158,16 +159,50 @@ export const shippingRouter = createRouter({
           throw new Error('No active shipment records found in Delhivery database')
         }
 
+        // Extract expected delivery date from Delhivery response
+        let expectedDeliveryDate: string | null = null
+        const rawEDD = shipment.ExpectedDeliveryDate || shipment.PromisedDeliveryDate
+        if (rawEDD) {
+          try {
+            const eddDate = new Date(rawEDD)
+            if (!isNaN(eddDate.getTime())) {
+              expectedDeliveryDate = eddDate.toLocaleDateString('en-IN', {
+                weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+              })
+            }
+          } catch { /* silently ignore bad dates */ }
+        }
+
+        // Map raw scans
         const scans = shipment.Scans || []
-        const activity = scans.map((scan: any) => ({
+        const rawActivity = scans.map((scan: any) => ({
           status: scan.ScanDetail?.Scan || 'Scanned',
           location: scan.ScanDetail?.ScannedLocation || 'In Transit',
           time: scan.ScanDetail?.ScanDateTime ? new Date(scan.ScanDetail.ScanDateTime).toLocaleString() : ''
         }))
 
+        // Deduplicate: collapse consecutive entries with same status + location
+        const activity: typeof rawActivity = []
+        for (const scan of rawActivity) {
+          const prev = activity[activity.length - 1]
+          if (prev && prev.status === scan.status && prev.location === scan.location) {
+            continue // Skip duplicate, keep the first timestamp (arrival time)
+          }
+          activity.push(scan)
+        }
+
+        // Clean location names: "Narsipatnam_Sivapuram_D (Andhra Pradesh)" → "Narsipatnam, Andhra Pradesh"
+        for (const scan of activity) {
+          const match = scan.location.match(/^([^_]+).*?\((.+?)\)$/)
+          if (match) {
+            scan.location = `${match[1].trim()}, ${match[2].trim()}`
+          }
+        }
+
         return {
           success: true,
           status: (shipment.Status?.Status || 'Dispatched').trim(),
+          expectedDeliveryDate,
           activity: activity.length > 0 ? activity : [
             {
               status: shipment.Status?.Status || 'In Transit',
@@ -216,5 +251,19 @@ export const shippingRouter = createRouter({
         console.warn(`[Pincode Resolver] Graceful server-side fallback. Pincode lookup failed:`, err.message || err)
         return { success: false, error: err.message || 'Pincode resolution failed' }
       }
-    })
+    }),
+
+  getDeliveryCharge: publicQuery.query(async () => {
+    try {
+      const result = await db.query(
+        "SELECT value FROM site_settings WHERE key = 'delivery_charge_other_states'"
+      )
+      return {
+        amount: parseInt(result.rows[0]?.value || '30', 10),
+        freeStates: ['Andhra Pradesh', 'Telangana']
+      }
+    } catch {
+      return { amount: 30, freeStates: ['Andhra Pradesh', 'Telangana'] }
+    }
+  }),
 })

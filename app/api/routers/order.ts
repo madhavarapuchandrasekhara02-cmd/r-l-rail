@@ -214,9 +214,54 @@ export const orderRouter = createRouter({
           }
         })
 
-        // 3. Composite Shipping Tax Calculations (Inherits rates or defaults at 18%)
+        // 3. State-Based Delivery Charge (Free for AP & Telangana, configurable for others)
+        const FREE_DELIVERY_STATES = ['andhra pradesh', 'telangana']
+        const isFreeDelivery = FREE_DELIVERY_STATES.includes(input.state.trim().toLowerCase())
+
         let deliveryCharge = 0
-        // Free shipping special offer active: no delivery charge added.
+        if (!isFreeDelivery) {
+          try {
+            // Server-side pincode verification: resolve pincode to actual state
+            const pincodeController = new AbortController()
+            const pincodeTimeout = setTimeout(() => pincodeController.abort(), 4000)
+            try {
+              const pincodeRes = await fetch(
+                `https://api.postalpincode.in/pincode/${input.pincode.trim()}`,
+                { signal: pincodeController.signal }
+              )
+              clearTimeout(pincodeTimeout)
+              const pincodeData = await pincodeRes.json()
+              if (pincodeData?.[0]?.Status === 'Success' && pincodeData[0].PostOffice?.length > 0) {
+                const resolvedState = pincodeData[0].PostOffice[0].State?.trim().toLowerCase() || ''
+                if (FREE_DELIVERY_STATES.includes(resolvedState)) {
+                  // Pincode actually belongs to a free-delivery state
+                  deliveryCharge = 0
+                } else {
+                  // Confirmed non-free state: apply charge
+                  const settingResult = await db.query(
+                    "SELECT value FROM site_settings WHERE key = 'delivery_charge_other_states'"
+                  )
+                  deliveryCharge = parseInt(settingResult.rows[0]?.value || '30', 10)
+                }
+              } else {
+                // Pincode resolution failed — trust the client state and apply charge
+                const settingResult = await db.query(
+                  "SELECT value FROM site_settings WHERE key = 'delivery_charge_other_states'"
+                )
+                deliveryCharge = parseInt(settingResult.rows[0]?.value || '30', 10)
+              }
+            } catch {
+              clearTimeout(pincodeTimeout)
+              // Pincode API timeout/error — trust client state, apply charge
+              const settingResult = await db.query(
+                "SELECT value FROM site_settings WHERE key = 'delivery_charge_other_states'"
+              )
+              deliveryCharge = parseInt(settingResult.rows[0]?.value || '30', 10)
+            }
+          } catch {
+            deliveryCharge = 30 // Ultimate fallback if even DB query fails
+          }
+        }
 
         // Normalize phone: strip + and leading country code
         let normalizedPhone = input.customerPhone.replace(/[^\d]/g, '')

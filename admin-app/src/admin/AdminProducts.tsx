@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from 'react'
-import { Plus, Minus, Pencil, Trash2, X, Upload, LayoutGrid, List, Search, Filter, ChevronRight, ChevronLeft, Package, Image as ImageIcon, ExternalLink } from 'lucide-react'
+import { Plus, Minus, Pencil, Trash2, X, Upload, LayoutGrid, List, Search, Filter, ChevronRight, ChevronLeft, Package, Image as ImageIcon, ExternalLink, Truck } from 'lucide-react'
 import { toast } from 'sonner'
 import { CATEGORY_LIST, CATEGORY_CONFIG, RitualCategorySlug } from '@/constants/categories'
 import { getCloudinaryFolder, getThumbnailImage, getProductImage } from '@/lib/cloudinary'
@@ -65,6 +65,34 @@ export default function AdminProducts() {
   const deleteVariantMutation = trpc.product.deleteVariant.useMutation()
   const getNextSkuMutation = trpc.product.getNextSku.useMutation()
   const toggleStockMutation = trpc.product.toggleStock.useMutation()
+
+  // Delivery charge settings
+  const [deliveryCharge, setDeliveryCharge] = useState<number>(30)
+  const [deliverySaving, setDeliverySaving] = useState(false)
+  const [deliverySaved, setDeliverySaved] = useState(false)
+  const deliveryQuery = trpc.settings.getDeliveryCharge.useQuery()
+  const deliveryMutation = trpc.settings.updateDeliveryCharge.useMutation()
+
+  useEffect(() => {
+    if (deliveryQuery.data?.amount !== undefined) {
+      setDeliveryCharge(deliveryQuery.data.amount)
+    }
+  }, [deliveryQuery.data])
+
+  const saveDeliveryCharge = async () => {
+    setDeliverySaving(true)
+    try {
+      const res = await deliveryMutation.mutateAsync({ amount: deliveryCharge })
+      if (res.success) {
+        setDeliverySaved(true)
+        setTimeout(() => setDeliverySaved(false), 3000)
+      }
+    } catch (err) {
+      console.error('Failed to save delivery charge:', err)
+    } finally {
+      setDeliverySaving(false)
+    }
+  }
 
   useEffect(() => {
     fetchProducts()
@@ -472,6 +500,41 @@ export default function AdminProducts() {
 
   return (
     <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-700">
+      {/* Delivery Charge Settings */}
+      <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-[#E5C492]/30 shadow-sm p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#B37943]/10 flex items-center justify-center">
+              <Truck className="w-5 h-5 text-[#B37943]" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-[#4A3525]">Delivery Charge Settings</h3>
+              <p className="text-[10px] text-[#8B7355] mt-0.5">Free for AP & Telangana • Charged for other states</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 bg-[#FAF9F6] border border-[#E5C492]/30 rounded-xl px-3 py-2">
+              <span className="text-sm text-[#8B7355]">₹</span>
+              <input
+                type="number"
+                min={0}
+                max={500}
+                value={deliveryCharge}
+                onChange={(e) => setDeliveryCharge(parseInt(e.target.value) || 0)}
+                className="w-16 text-sm font-bold text-[#4A3525] bg-transparent outline-none"
+              />
+            </div>
+            <button
+              onClick={saveDeliveryCharge}
+              disabled={deliverySaving}
+              className="h-9 px-5 bg-[#4A3525] text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-[#2A1F16] transition-all disabled:opacity-50 cursor-pointer"
+            >
+              {deliverySaved ? '✓ Saved' : deliverySaving ? 'Saving...' : 'Save'}
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* Header & Actions */}
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>

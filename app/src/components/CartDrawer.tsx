@@ -73,7 +73,7 @@ export default function CartDrawer() {
               <div className="bg-[#5B8C5A]/10 border border-[#5B8C5A]/20 rounded-xl p-3 flex items-center gap-2">
                 <Truck className="w-4 h-4 text-[#5B8C5A] flex-shrink-0" />
                 <p className="text-xs text-[#5B8C5A]">
-                  <strong>Special Offer!</strong> You get FREE delivery on this order.
+                  <strong>Special Offer!</strong> FREE delivery for Andhra Pradesh & Telangana orders.
                 </p>
               </div>
 
@@ -134,11 +134,8 @@ export default function CartDrawer() {
                 <span>₹{total}</span>
               </div>
               <div className="flex justify-between items-center text-[#8B7355]">
-                <span>Delivery Charge</span>
-                <span className="flex items-center gap-2">
-                  <span className="line-through text-gray-400 text-xs">₹100</span>
-                  <span className="text-[#5B8C5A] font-semibold">FREE</span>
-                </span>
+                <span>Delivery</span>
+                <span className="text-[10px] text-[#8B7355] italic">Calculated at checkout</span>
               </div>
               <div className="flex justify-between font-semibold text-[#4A3525] text-base pt-2 border-t border-[#E5C492]/20">
                 <span>Total Payable</span>

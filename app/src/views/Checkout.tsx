@@ -52,6 +52,14 @@ export default function Checkout() {
   const verifyMutation = trpc.payment.verifyPayment.useMutation()
   const createOrderMutation = trpc.order.create.useMutation()
 
+  // Delivery charge configuration
+  const deliveryConfigQuery = trpc.shipping.getDeliveryCharge.useQuery(undefined, {
+    refetchOnWindowFocus: false,
+  })
+  const FREE_STATES = ['Andhra Pradesh', 'Telangana']
+  const isFreeDelivery = FREE_STATES.includes(shippingInfo.state)
+  const deliveryChargeAmount = isFreeDelivery ? 0 : (deliveryConfigQuery.data?.amount ?? 0)
+  const displayTotal = getTotal() + deliveryChargeAmount
   // PIN Code Auto-Resolution using our secure server-side proxy
   const pinCodeQuery = trpc.shipping.resolvePincode.useQuery(
     { pincode: shippingInfo.zipCode.trim() },
@@ -513,15 +521,19 @@ export default function Checkout() {
                           <div className="pb-6 sm:pb-8 border-b border-[#E5C492]/30 space-y-3 sm:space-y-4">
                             <div className="flex justify-between text-sm sm:text-[15px] text-[#6B5A4A]">
                               <span>Subtotal</span>
-                              <span className="font-medium text-[#4A3525]">₹{backendTotal || getTotal()}</span>
+                              <span className="font-medium text-[#4A3525]">₹{getTotal()}</span>
                             </div>
                             <div className="flex justify-between text-sm sm:text-[15px] text-[#6B5A4A]">
                               <span>Shipping</span>
-                              <span className="font-medium text-[#B37943] uppercase tracking-wider text-xs flex items-center">Free</span>
+                              {isFreeDelivery ? (
+                                <span className="font-medium text-[#5B8C5A] uppercase tracking-wider text-xs">Free</span>
+                              ) : (
+                                <span className="font-medium text-[#4A3525]">₹{deliveryChargeAmount}</span>
+                              )}
                             </div>
                             <div className="pt-3 sm:pt-4 flex justify-between text-lg sm:text-xl font-serif">
                               <span className="text-[#4A3525]">Total to Pay</span>
-                              <span className="font-bold text-[#4A3525]">₹{backendTotal || getTotal()}</span>
+                              <span className="font-bold text-[#4A3525]">₹{backendTotal || displayTotal}</span>
                             </div>
                           </div>
                         </div>
@@ -573,7 +585,7 @@ export default function Checkout() {
                         disabled={loading || !browserConfirmed}
                         className="flex-1 h-11 sm:h-16 bg-[#2A1F16] text-[#FAF8F5] rounded-full font-bold uppercase tracking-widest sm:tracking-[0.2em] text-[11px] sm:text-xs md:text-sm hover:bg-[#1A130E] shadow-[0_4px_20px_rgba(42,31,22,0.4)] hover:shadow-[0_8px_25px_rgba(42,31,22,0.6)] transition-all duration-300 hover:-translate-y-1 active:scale-95 flex items-center justify-center gap-2 sm:gap-3 disabled:opacity-50 cursor-pointer"
                       >
-                        {loading ? 'Initializing Payment...' : `Complete Order • ₹${backendTotal || getTotal()}`}
+                        {loading ? 'Initializing Payment...' : `Complete Order • ₹${backendTotal || displayTotal}`}
                         <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-[#E5C492]" />
                       </button>
                     </div>
@@ -615,21 +627,28 @@ export default function Checkout() {
                 <div className="space-y-4 pt-6 border-t border-[#EADCC8]">
                   <div className="flex justify-between text-sm text-[#8B7355] font-sans">
                     <span>Subtotal</span>
-                    <span>₹{backendTotal || getTotal()}</span>
+                    <span>₹{getTotal()}</span>
                   </div>
                   <div className="flex justify-between text-sm text-[#8B7355] font-sans items-center">
                     <span className="flex items-center gap-2">
                       Shipping
-                      <span className="bg-[#5B8C5A]/10 text-[#5B8C5A] px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider animate-pulse">Special Offer</span>
+                      {isFreeDelivery && (
+                        <span className="bg-[#5B8C5A]/10 text-[#5B8C5A] px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider">Special Offer</span>
+                      )}
                     </span>
                     <span className="flex items-center gap-2">
-                      <span className="line-through text-gray-400 text-xs">₹100</span>
-                      <span className="text-[#5B8C5A] font-bold uppercase tracking-widest text-[10px]">Free</span>
+                      {!shippingInfo.state ? (
+                        <span className="text-[10px] italic">Select state</span>
+                      ) : isFreeDelivery ? (
+                        <span className="text-[#5B8C5A] font-bold uppercase tracking-widest text-[10px]">Free</span>
+                      ) : (
+                        <span className="font-medium text-[#4A3525]">₹{deliveryChargeAmount}</span>
+                      )}
                     </span>
                   </div>
                   <div className="flex justify-between items-center pt-4 border-t border-[#E5C492]/20">
                     <span className="text-lg text-[#4A3525] font-serif">Total</span>
-                    <span className="text-2xl font-bold text-[#4A3525] font-sans">₹{backendTotal || getTotal()}</span>
+                    <span className="text-2xl font-bold text-[#4A3525] font-sans">₹{backendTotal || displayTotal}</span>
                   </div>
                 </div>
 
