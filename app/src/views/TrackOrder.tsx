@@ -354,14 +354,14 @@ export default function TrackOrder() {
                   <motion.div 
                     initial={{ opacity: 0, y: 10 }} 
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-gradient-to-r from-[#5B8C5A]/8 to-[#5B8C5A]/4 rounded-2xl md:rounded-[28px] border border-[#5B8C5A]/15 p-4 md:p-6 flex items-center gap-3 md:gap-4"
+                    className="bg-gradient-to-r from-[#5B8C5A] to-[#4A7349] rounded-2xl md:rounded-[28px] shadow-xl shadow-[#5B8C5A]/20 p-5 md:p-7 flex items-center gap-4 md:gap-5"
                   >
-                    <div className="w-10 h-10 md:w-11 md:h-11 rounded-xl bg-[#5B8C5A]/10 flex items-center justify-center shrink-0">
-                      <Calendar className="w-5 h-5 md:w-5.5 md:h-5.5 text-[#5B8C5A]" />
+                    <div className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-white/20 flex items-center justify-center shrink-0 shadow-inner">
+                      <Calendar className="w-6 h-6 md:w-7 md:h-7 text-white drop-shadow-sm" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[9px] md:text-[10px] text-[#5B8C5A] font-bold uppercase tracking-[0.15em]">Expected Delivery</p>
-                      <p className="text-sm md:text-base text-[#4A3525] font-serif font-bold mt-0.5 truncate">
+                      <p className="text-[10px] md:text-[11px] text-white/90 font-bold uppercase tracking-[0.2em]">Expected Delivery</p>
+                      <p className="text-lg md:text-xl text-white font-serif font-bold mt-1 truncate drop-shadow-sm tracking-wide">
                         {trackingData.expectedDeliveryDate}
                       </p>
                     </div>
@@ -561,15 +561,12 @@ export default function TrackOrder() {
                           <div className="text-right">Time</div>
                         </div>
 
-                        <div className="relative pl-5 md:pl-6 space-y-5 md:space-y-8 max-h-[400px] overflow-y-auto custom-scrollbar">
-                          <div className="absolute left-[7px] top-2 bottom-2 w-[2px] bg-[#FAF3E8]" />
+                        <div className="relative space-y-5 md:space-y-6 max-h-[400px] overflow-y-auto custom-scrollbar px-1">
                           
                           {trackingData.activity?.map((scan: any, sIdx: number) => (
-                            <div key={sIdx} className="relative flex gap-4 md:gap-6 items-start group">
-                              {/* Bullet dot */}
-                              <div className={`rounded-full absolute ring-[3px] ring-white transition-all duration-300 ${sIdx === 0 ? 'w-3 h-3 bg-[#B37943] left-[-1px] top-0.5' : 'w-2.5 h-2.5 bg-[#EADCC8] left-0 top-1'}`} />
+                            <div key={sIdx} className="relative flex flex-col md:flex-row gap-2 md:gap-6 items-start group border-b border-[#E5C492]/10 pb-4 last:border-0 last:pb-0">
                               
-                              <div className="pl-4 w-full">
+                              <div className="w-full">
                                 <div className="md:grid md:grid-cols-3 md:gap-4 md:items-center">
                                   <div>
                                     <span className={`text-[11px] md:text-xs font-bold uppercase tracking-wider ${sIdx === 0 ? 'text-[#B37943]' : 'text-[#4A3525]'}`}>{scan.status}</span>
