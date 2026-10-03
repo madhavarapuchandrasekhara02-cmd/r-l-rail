@@ -115,7 +115,13 @@ export async function GET(req: Request) {
     cutoffDate.setDate(cutoffDate.getDate() - 6)
     try {
       const { rows: expiredManual } = await db.query(
-        "SELECT order_id FROM shipments WHERE (waybill LIKE 'MANUAL-%' OR courier_partner = 'Manual') AND shipped_at < $1",
+        `SELECT s.order_id 
+         FROM shipments s
+         JOIN orders o ON s.order_id = o.id
+         WHERE (s.waybill LIKE 'MANUAL-%' OR s.courier_partner = 'Manual') 
+           AND s.shipped_at < $1 
+           AND s.tracking_status != 'Delivered'
+           AND o.status IN ('Shipped', 'Packed')`,
         [cutoffDate.toISOString()]
       )
       if (expiredManual && expiredManual.length > 0) {
