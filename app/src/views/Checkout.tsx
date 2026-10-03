@@ -250,8 +250,6 @@ export default function Checkout() {
               setStep(3)
               clearCart()
             } else {
-              setOrderId('')
-              setBackendTotal(null)
               setModalError({
                 title: "Verification Pending",
                 message: "Payment verification could not be completed. If money was deducted, your order will be confirmed automatically within a few minutes. Please do not retry the payment."
@@ -259,8 +257,6 @@ export default function Checkout() {
             }
           } catch (err: any) {
             console.error('Verification error:', err)
-            setOrderId('')
-            setBackendTotal(null)
             setModalError({
               title: "Network Verification Delay",
               message: "We could not verify your payment due to a network issue. If money was deducted, your order will be confirmed automatically within a few minutes. Please do not retry the payment."
@@ -280,8 +276,6 @@ export default function Checkout() {
         modal: {
           ondismiss: function() {
             setLoading(false)
-            setOrderId('')
-            setBackendTotal(null)
             setModalError({
               title: "Payment Cancelled",
               message: "Payment modal closed. If money was deducted from your account, your order will automatically be updated shortly."

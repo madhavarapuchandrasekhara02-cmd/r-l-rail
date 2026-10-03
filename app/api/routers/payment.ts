@@ -76,57 +76,59 @@ export const paymentRouter = createRouter({
             'SELECT * FROM order_items WHERE order_id = $1',
             [input.orderId]
           )
-          
-          dbOrder.order_items = itemsResult.rows
-
-          if (dbOrder.status !== 'Pending') {
-            console.warn(`[Razorpay initiate] Blocked: Order status is '${dbOrder.status}', expected 'Pending'. Order ID: ${input.orderId}`)
-            throw new Error('Payment can only be initiated for orders in Pending status')
-          }
-
-          // 2. Recalculate the sum of items + delivery charge securely on backend
-          let itemTotal = 0
-          for (const item of dbOrder.order_items || []) {
-            itemTotal += Number(item.price) * Number(item.quantity)
-          }
-
-          const deliveryCharge = Number(dbOrder.delivery_charge || 0)
-          const calculatedTotal = itemTotal + deliveryCharge
-          const amountInPaise = Math.round(calculatedTotal * 100)
-
-          console.log('[Razorpay initiate] Calculated secure backend values:', {
-            orderNumber: dbOrder.order_number,
-            itemTotalINR: itemTotal,
-            deliveryChargeINR: deliveryCharge,
-            calculatedTotalINR: calculatedTotal,
-            amountInPaise,
-          })
-
-          // 3. Print out exact payload being sent to Razorpay API
-          console.log(`[Razorpay] Creating order for ${dbOrder.order_number}, amount: ${amountInPaise} paise`)
-
-          const order = await createRazorpayOrder(amountInPaise, dbOrder.id)
-          console.log(`[Razorpay] Order created: ${order.id}, amount: ${order.amount}`)
-
-          // 4. Update the order total and the razorpay order reference in Database
-          await client.query(
-            'UPDATE orders SET total = $1, payment_method = $2, razorpay_order_id = $3, updated_at = $4 WHERE id = $5',
-            [calculatedTotal, 'Razorpay', order.id, new Date().toISOString(), input.orderId]
-          )
-          
-          dbOrder.razorpay_order_id = order.id
-          dbOrder.razorpay_amount = order.amount
-          dbOrder.razorpay_currency = order.currency
         })
+
+        // Fetch associated order items inside the transaction is already done
+
+        dbOrder.order_items = itemsResult.rows
+
+        if (dbOrder.status !== 'Pending') {
+          console.warn(`[Razorpay initiate] Blocked: Order status is '${dbOrder.status}', expected 'Pending'. Order ID: ${input.orderId}`)
+          throw new Error('Payment can only be initiated for orders in Pending status')
+        }
+
+        // 2. Recalculate the sum of items + delivery charge securely on backend
+        let itemTotal = 0
+        for (const item of dbOrder.order_items || []) {
+          itemTotal += item.price * item.quantity
+        }
+
+        const deliveryCharge = dbOrder.delivery_charge || 0
+        const calculatedTotal = itemTotal + deliveryCharge
+        const amountInPaise = calculatedTotal * 100
+
+        console.log('[Razorpay initiate] Calculated secure backend values:', {
+          orderNumber: dbOrder.order_number,
+          itemTotalINR: itemTotal,
+          deliveryChargeINR: deliveryCharge,
+          calculatedTotalINR: calculatedTotal,
+          amountInPaise,
+        })
+
+        // 3. Print out exact payload being sent to Razorpay API
+        const razorpayPayload = {
+          amount: amountInPaise,
+          currency: 'INR',
+          receipt: dbOrder.id,
+        }
+        console.log(`[Razorpay] Creating order for ${dbOrder.order_number}, amount: ${amountInPaise} paise`)
+
+        const order = await createRazorpayOrder(amountInPaise, dbOrder.id)
+        console.log(`[Razorpay] Order created: ${order.id}, amount: ${order.amount}`)
+
+        // 4. Update the order total and the razorpay order reference in Database
+        await db.query(
+          'UPDATE orders SET total = $1, payment_method = $2, razorpay_order_id = $3, updated_at = $4 WHERE id = $5',
+          [calculatedTotal, 'Razorpay', order.id, new Date().toISOString(), input.orderId]
+        )
 
         return {
           success: true,
-          razorpayOrderId: dbOrder.razorpay_order_id,
-          amount: dbOrder.razorpay_amount,
-          currency: dbOrder.razorpay_currency,
+          razorpayOrderId: order.id,
+          amount: order.amount,
+          currency: order.currency,
           key: RAZORPAY_KEY_ID,
         }
-
       } catch (error: any) {
         console.error('Razorpay initiation error:', error)
         return {

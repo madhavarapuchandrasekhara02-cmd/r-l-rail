@@ -129,34 +129,18 @@ export async function GET(req: Request) {
       console.error('[Cron Sync] Manual auto-delivery cleanup failed:', manualErr)
     }
 
-    // 8. Cleanup: Hard delete abandoned Pending orders older than 50 days (Safe Cascading Delete)
+    // 8. Cleanup: Cancel stale Pending orders older than 48 hours
     let staleCleaned = 0
     try {
-      const fiftyDaysAgo = new Date()
-      fiftyDaysAgo.setDate(fiftyDaysAgo.getDate() - 50)
-      
-      const deleteResult = await db.transaction(async (client) => {
-        // 1. Delete associated tracking events
-        await client.query(`DELETE FROM shipment_tracking_events WHERE shipment_id IN (SELECT id FROM shipments WHERE order_id IN (SELECT id FROM orders WHERE status = 'Pending' AND created_at < $1))`, [fiftyDaysAgo.toISOString()])
-        
-        // 2. Delete associated shipments
-        await client.query(`DELETE FROM shipments WHERE order_id IN (SELECT id FROM orders WHERE status = 'Pending' AND created_at < $1)`, [fiftyDaysAgo.toISOString()])
-        
-        // 3. Delete associated order items
-        await client.query(`DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE status = 'Pending' AND created_at < $1)`, [fiftyDaysAgo.toISOString()])
-        
-        // 4. Delete the pending orders themselves
-        const staleResult = await client.query(`DELETE FROM orders WHERE status = 'Pending' AND created_at < $1`, [fiftyDaysAgo.toISOString()])
-        
-        return staleResult
-      })
-      
-      staleCleaned = deleteResult.rowCount || 0
-      if (staleCleaned > 0) {
-        console.log(`[Cron Sync] Successfully deleted ${staleCleaned} abandoned carts older than 50 days`)
-      }
+      const staleDate = new Date()
+      staleDate.setHours(staleDate.getHours() - 48)
+      const staleResult = await db.query(
+        "UPDATE orders SET status = 'Cancelled', updated_at = $1, is_viewed_exception = false WHERE status = 'Pending' AND created_at < $2",
+        [new Date().toISOString(), staleDate.toISOString()]
+      )
+      staleCleaned = staleResult.rowCount || 0
     } catch (staleErr) {
-      console.error('[Cron Sync] Stale 50-day cart cleanup failed:', staleErr)
+      console.error('[Cron Sync] Stale order cleanup failed:', staleErr)
     }
 
     // 9. Log the cron result
