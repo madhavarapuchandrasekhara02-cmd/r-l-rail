@@ -130,7 +130,9 @@ export async function GET(req: Request) {
     }
 
     // 8. Cleanup: Cancel stale Pending orders older than 48 hours
+    // DISABLED PER USER REQUEST
     let staleCleaned = 0
+    /*
     try {
       const staleDate = new Date()
       staleDate.setHours(staleDate.getHours() - 48)
@@ -142,6 +144,7 @@ export async function GET(req: Request) {
     } catch (staleErr) {
       console.error('[Cron Sync] Stale order cleanup failed:', staleErr)
     }
+    */
 
     // 9. Log the cron result
     const result = {
