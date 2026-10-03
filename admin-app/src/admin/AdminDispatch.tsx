@@ -1063,7 +1063,7 @@ export default function AdminDispatch() {
                         {o.pickup_date && (
                           <div className="mt-1 flex items-center gap-1 text-[8px] font-bold uppercase tracking-widest text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100 w-fit">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            Scheduled: {o.pickup_date?.replace(/\/\d{4}/, '')} {o.pickup_time ? `${o.pickup_time}` : ''}
+                            Scheduled: {o.pickup_date} {o.pickup_time ? `at ${o.pickup_time}` : ''}
                           </div>
                         )}
                       </td>
