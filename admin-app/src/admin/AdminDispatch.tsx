@@ -876,9 +876,9 @@ export default function AdminDispatch() {
                       <div className="flex items-center gap-2 overflow-hidden">
                         <span className="text-xs font-bold text-[#4A3525] truncate">{o.order_number}</span>
                         {o.pickup_date && (
-                          <span className="shrink-0 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-1">
+                          <span className="shrink-0 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[7px] sm:text-[8px] font-bold uppercase px-1.5 py-0.5 rounded-full flex items-center gap-1">
                             <span className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
-                            Scheduled: {o.pickup_date} at {o.pickup_time}
+                            Scheduled: {o.pickup_date?.replace(/\/\d{4}/, '')} {o.pickup_time}
                           </span>
                         )}
                       </div>
@@ -1063,7 +1063,7 @@ export default function AdminDispatch() {
                         {o.pickup_date && (
                           <div className="mt-1 flex items-center gap-1 text-[8px] font-bold uppercase tracking-widest text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100 w-fit">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            Scheduled: {o.pickup_date} {o.pickup_time ? `at ${o.pickup_time}` : ''}
+                            Scheduled: {o.pickup_date?.replace(/\/\d{4}/, '')} {o.pickup_time ? `${o.pickup_time}` : ''}
                           </div>
                         )}
                       </td>
