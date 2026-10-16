@@ -379,7 +379,7 @@ export const orderRouter = createRouter({
 
             COUNT(*) FILTER (
               WHERE created_at >= date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')
-                AND status IN ('Paid', 'Packed', 'Shipped', 'Delivered', 'Returned', 'RTO', 'Cancelled')
+                AND status IN ('Paid', 'Packed', 'Shipped', 'Delivered')
             )::integer as month_orders,
 
             COUNT(*) FILTER (
@@ -408,7 +408,7 @@ export const orderRouter = createRouter({
             ), 0)::integer as lifetime_sales,
 
             COUNT(*) FILTER (
-              WHERE status IN ('Paid', 'Packed', 'Shipped', 'Delivered', 'Returned', 'RTO', 'Cancelled')
+              WHERE status IN ('Paid', 'Packed', 'Shipped', 'Delivered')
             )::integer as lifetime_orders
 
           FROM orders
