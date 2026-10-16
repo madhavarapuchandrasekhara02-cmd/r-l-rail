@@ -60,7 +60,7 @@ AS $$
     SUM(oi.price * oi.quantity)::NUMERIC AS total_revenue
   FROM order_items oi
   JOIN orders o ON o.id = oi.order_id
-  WHERE o.status IN ('Paid', 'Shipped', 'Delivered')
+  WHERE o.status IN ('Paid', 'Packed', 'Shipped', 'Delivered')
   GROUP BY oi.product_name
   ORDER BY total_quantity DESC
   LIMIT limit_count;
