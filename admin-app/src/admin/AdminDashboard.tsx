@@ -122,7 +122,7 @@ export default function AdminDashboard() {
           <p className="text-[10px] font-bold text-[#B37943] uppercase tracking-wider mb-1">Lifetime Store Revenue</p>
           <p className="text-2xl sm:text-3xl font-serif text-[#4A3525]">₹{kpis.totalSales.toLocaleString('en-IN')}</p>
           <p className="text-[10px] text-[#8B7355] mt-2">
-            Completed Orders: <span className="font-semibold text-[#4A3525]">{kpis.totalOrders}</span>
+            Confirmed Orders: <span className="font-semibold text-[#4A3525]">{kpis.totalOrders}</span>
           </p>
         </div>
       </div>

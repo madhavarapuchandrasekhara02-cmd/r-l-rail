@@ -379,6 +379,7 @@ export const orderRouter = createRouter({
 
             COUNT(*) FILTER (
               WHERE created_at >= date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')
+                AND status IN ('Paid', 'Packed', 'Shipped', 'Delivered', 'Returned', 'RTO', 'Cancelled')
             )::integer as month_orders,
 
             COUNT(*) FILTER (
@@ -406,25 +407,29 @@ export const orderRouter = createRouter({
               WHERE status IN ('Paid', 'Packed', 'Shipped', 'Delivered')
             ), 0)::integer as lifetime_sales,
 
-            COUNT(*)::integer as lifetime_orders
+            COUNT(*) FILTER (
+              WHERE status IN ('Paid', 'Packed', 'Shipped', 'Delivered', 'Returned', 'RTO', 'Cancelled')
+            )::integer as lifetime_orders
 
           FROM orders
         `),
         db.query(`
           SELECT 
             COUNT(CASE 
-              WHEN waybill LIKE 'MANUAL-%' 
-                OR courier_partner ILIKE '%manual%' 
-                OR courier_partner ILIKE '%dtdc%' 
+              WHEN s.waybill LIKE 'MANUAL-%' 
+                OR s.courier_partner ILIKE '%manual%' 
+                OR s.courier_partner ILIKE '%dtdc%' 
               THEN 1 END)::integer as manual_dtdc_count,
 
             COUNT(CASE 
-              WHEN (waybill NOT LIKE 'MANUAL-%' OR waybill IS NULL) 
-                AND (courier_partner IS NULL OR courier_partner = '' OR courier_partner ILIKE '%delhivery%') 
+              WHEN (s.waybill NOT LIKE 'MANUAL-%' OR s.waybill IS NULL) 
+                AND (s.courier_partner IS NULL OR s.courier_partner = '' OR s.courier_partner ILIKE '%delhivery%') 
               THEN 1 END)::integer as delhivery_count,
 
             COUNT(*)::integer as total_shipments
-          FROM shipments
+          FROM shipments s
+          JOIN orders o ON s.order_id = o.id
+          WHERE o.status != 'Pending'
         `),
         db.query("SELECT * FROM orders ORDER BY created_at DESC LIMIT 5"),
       ])
