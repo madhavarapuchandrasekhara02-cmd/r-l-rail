@@ -136,9 +136,17 @@ export const orderRouter = createRouter({
         }
 
         if (input?.endDate) {
-          const end = new Date(input.endDate)
-          end.setHours(23, 59, 59, 999)
-          params.push(end.toISOString())
+          // If frontend sends a full ISO timestamp (contains 'T'), use it as-is.
+          // Only apply setUTCHours when a plain date string (YYYY-MM-DD) was sent.
+          let endISO: string
+          if (input.endDate.includes('T')) {
+            endISO = new Date(input.endDate).toISOString()
+          } else {
+            const end = new Date(input.endDate)
+            end.setUTCHours(23, 59, 59, 999)
+            endISO = end.toISOString()
+          }
+          params.push(endISO)
           whereClauses.push(`created_at <= $${params.length}`)
         }
 
@@ -488,8 +496,14 @@ export const orderRouter = createRouter({
       
       // Run both analytics queries in parallel
       const [ordersResult, topProductsResult] = await Promise.all([
-        db.query("SELECT created_at, total, customer_phone FROM orders WHERE created_at >= $1", [thirtyDaysAgo]),
-        db.query("SELECT * FROM get_top_products(5)"),
+        db.query(
+          `SELECT created_at, total, customer_phone, status
+           FROM orders
+           WHERE created_at >= $1
+             AND status IN ('Paid', 'Packed', 'Shipped', 'Delivered')`,
+          [thirtyDaysAgo]
+        ),
+        db.query('SELECT * FROM get_top_products(5)'),
       ])
 
       return {

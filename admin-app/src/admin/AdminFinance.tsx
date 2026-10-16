@@ -122,19 +122,23 @@ export default function AdminFinance() {
 
       // Compute individual item rates & HSN codes directly from stored DB columns
       const items = (order.order_items || []).map((item: any) => {
-        const itemGross = item.price * item.quantity
+        // CRITICAL: PostgreSQL numeric columns return as strings — must cast with Number()
+        const itemPrice = Number(item.price || 0)
+        const itemQty = Number(item.quantity || 1)
+        const itemGross = itemPrice * itemQty
         
-        const gstRate = item.gst_rate ?? 18
+        const gstRate = Number(item.gst_rate ?? 18)
         const hsnCode = item.hsn_code ?? '33051090'
 
         // Use database stored values if they are non-zero, fallback to safe reverse calculations if historical/null/zero
-        const taxable = (item.taxable_value && item.taxable_value > 0)
-          ? item.taxable_value
+        const dbTaxable = Number(item.taxable_value || 0)
+        const taxable = dbTaxable > 0
+          ? dbTaxable
           : (itemGross / (1 + gstRate / 100))
 
-        let cgst = item.cgst_amount || 0
-        let sgst = item.sgst_amount || 0
-        let igst = item.igst_amount || 0
+        let cgst = Number(item.cgst_amount || 0)
+        let sgst = Number(item.sgst_amount || 0)
+        let igst = Number(item.igst_amount || 0)
 
         // If all database stored tax amounts are zero, calculate them dynamically on the fly
         if (cgst === 0 && sgst === 0 && igst === 0) {
@@ -189,49 +193,54 @@ export default function AdminFinance() {
     })
   }, [orders, businessState])
 
-  // Dynamic tax rate category compiler (Union of default rates + any actual custom rates from transaction history)
+  // Dynamic tax rate category compiler
   const dynamicRates = useMemo(() => {
     const rates = new Set<number>()
     processedOrders.forEach((o) => {
-      if (o.status !== 'Cancelled' && o.status !== 'RTO' && o.status !== 'Returned') {
+      if (!['Cancelled', 'RTO', 'Returned'].includes(o.status)) {
         o.items.forEach((item: any) => {
-          if (typeof item.gstRate === 'number') {
-            rates.add(item.gstRate)
-          }
+          const r = Number(item.gstRate)
+          if (!isNaN(r) && r > 0) rates.add(r)
         })
       }
     })
+    // Safe fallback to standard Indian GST bracket if no data
+    if (rates.size === 0) rates.add(18)
     return Array.from(rates).sort((a, b) => a - b)
   }, [processedOrders])
 
   // Monthly Financial Summary Metrics
   const summary = useMemo(() => {
-    let grossRevenue = 0
+    let activeRevenue = 0
     let totalGST = 0
     let refundAmount = 0
     let paidOrdersCount = 0
 
     processedOrders.forEach((o) => {
-      if (o.status === 'Cancelled' || o.status === 'RTO' || o.status === 'Returned') {
-        refundAmount += o.totalGross
-      } else {
-        grossRevenue += o.totalGross
-        totalGST += o.totalGST
+      if (['Cancelled', 'RTO', 'Returned'].includes(o.status)) {
+        refundAmount += Number(o.totalGross || 0)
+      } else if (['Paid', 'Packed', 'Shipped', 'Delivered'].includes(o.status)) {
+        activeRevenue += Number(o.totalGross || 0)
+        totalGST += Number(o.totalGST || 0)
         paidOrdersCount++
       }
     })
 
-    const netRevenue = grossRevenue
+    // GAAP-correct accounting:
+    // Gross Revenue = ALL confirmed sales (active + refunded)
+    // Net Revenue   = Active revenue only (money that is actually yours)
+    const grossRevenue = activeRevenue + refundAmount
+    const netRevenue = activeRevenue
 
     return {
-      totalOrders: orders.length,
+      totalOrders: processedOrders.length, // excludes Pending (abandoned checkouts)
       paidOrders: paidOrdersCount,
       grossRevenue,
       gstCollected: totalGST,
       refundAmount,
       netRevenue,
     }
-  }, [processedOrders, orders])
+  }, [processedOrders])
 
   // Live Paginated Orders for UI display
   const paginatedOrders = useMemo(() => {
@@ -300,14 +309,14 @@ export default function AdminFinance() {
         let totalGstSum = 0
 
         processedOrders.forEach(o => {
-          if (o.status !== 'Cancelled' && o.status !== 'RTO' && o.status !== 'Returned') {
+          if (!['Cancelled', 'RTO', 'Returned'].includes(o.status)) {
             o.items.forEach((item: any) => {
-              if (item.gstRate === rate) {
-                baseSum += item.taxable
-                cgstSum += item.cgst
-                sgstSum += item.sgst
-                igstSum += item.igst
-                totalGstSum += item.gstAmount
+              if (Number(item.gstRate) === Number(rate)) {
+                baseSum += Number(item.taxable || 0)
+                cgstSum += Number(item.cgst || 0)
+                sgstSum += Number(item.sgst || 0)
+                igstSum += Number(item.igst || 0)
+                totalGstSum += Number(item.gstAmount || 0)
               }
             })
           }
@@ -335,8 +344,52 @@ export default function AdminFinance() {
         }
       })
 
-      // --- SHEET 3: ORDER ITEMS DETAILS ---
-      const detailSheet = workbook.addWorksheet('Transaction Register')
+      // --- SHEET 3: TRANSACTION REGISTER (1 ROW PER ORDER) ---
+      const registerSheet = workbook.addWorksheet('Transaction Register')
+      registerSheet.columns = [
+        { header: 'Invoice Number', key: 'invoice', width: 22 },
+        { header: 'Order Number', key: 'ord', width: 18 },
+        { header: 'Date', key: 'date', width: 15 },
+        { header: 'Customer', key: 'customer', width: 25 },
+        { header: 'State', key: 'state', width: 18 },
+        { header: 'Taxable Amount', key: 'taxable', width: 18 },
+        { header: 'CGST', key: 'cgst', width: 15 },
+        { header: 'SGST', key: 'sgst', width: 15 },
+        { header: 'IGST', key: 'igst', width: 15 },
+        { header: 'Gross Total', key: 'gross', width: 18 },
+        { header: 'Status', key: 'status', width: 15 },
+      ]
+
+      processedOrders.forEach(o => {
+        registerSheet.addRow({
+          invoice: o.invoiceNumber,
+          ord: o.order_number,
+          date: new Date(o.created_at).toLocaleDateString('en-IN'),
+          customer: o.customer_name,
+          state: o.state,
+          taxable: Number(o.totalTaxable || 0),
+          cgst: Number(o.totalCGST || 0),
+          sgst: Number(o.totalSGST || 0),
+          igst: Number(o.totalIGST || 0),
+          gross: Number(o.totalGross || 0),
+          status: o.status,
+        })
+      })
+
+      registerSheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFF' } }
+      registerSheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4A3525' } }
+      registerSheet.eachRow((row, rowNumber) => {
+        if (rowNumber > 1) {
+          row.getCell(6).numFmt = '₹#,##0.00'
+          row.getCell(7).numFmt = '₹#,##0.00'
+          row.getCell(8).numFmt = '₹#,##0.00'
+          row.getCell(9).numFmt = '₹#,##0.00'
+          row.getCell(10).numFmt = '₹#,##0.00'
+        }
+      })
+
+      // --- SHEET 4: ITEMIZED INVOICE REGISTER (1 ROW PER PRODUCT LINE ITEM — for GST filing) ---
+      const detailSheet = workbook.addWorksheet('Itemized Invoice Register')
       detailSheet.columns = [
         { header: 'Invoice Number', key: 'invoice', width: 22 },
         { header: 'Date', key: 'date', width: 15 },
@@ -352,21 +405,21 @@ export default function AdminFinance() {
         { header: 'Gross Total', key: 'gross', width: 18 }
       ]
 
-      processedOrders.forEach(o => {
+      processedOrders.filter(o => !['Cancelled','RTO','Returned'].includes(o.status)).forEach(o => {
         o.items.forEach((item: any) => {
           detailSheet.addRow({
             invoice: o.invoiceNumber,
-            date: new Date(o.created_at).toLocaleDateString(),
+            date: new Date(o.created_at).toLocaleDateString('en-IN'),
             customer: o.customer_name,
             state: o.state,
             prod: item.product_name,
             qty: item.quantity,
             rate: `${item.gstRate}%`,
-            taxable: item.taxable,
-            cgst: item.cgst,
-            sgst: item.sgst,
-            igst: item.igst,
-            gross: item.itemGross
+            taxable: Number(item.taxable || 0),
+            cgst: Number(item.cgst || 0),
+            sgst: Number(item.sgst || 0),
+            igst: Number(item.igst || 0),
+            gross: Number(item.itemGross || 0)
           })
         })
       })
@@ -399,11 +452,13 @@ export default function AdminFinance() {
         reconSheet.addRow({
           ord: o.order_number,
           invoice: o.invoiceNumber,
-          date: new Date(o.created_at).toLocaleDateString(),
-          total: o.totalGross,
+          date: new Date(o.created_at).toLocaleDateString('en-IN'),
+          total: Number(o.totalGross || 0),
           method: o.payment_method?.toUpperCase() || 'ONLINE',
           status: o.status,
-          comp: o.status === 'Cancelled' ? 'Refund Processed' : 'Paid & Settled'
+          comp: ['Cancelled', 'RTO', 'Returned'].includes(o.status)
+            ? `Reversed (${o.status})`
+            : 'Paid & Settled'
         })
       })
 
@@ -548,7 +603,7 @@ export default function AdminFinance() {
       y += 10
       doc.setFontSize(9)
       doc.setFont('times', 'normal')
-      const onlineOrders = processedOrders.filter(o => o.status !== 'Cancelled')
+      const onlineOrders = processedOrders.filter(o => !['Cancelled', 'RTO', 'Returned'].includes(o.status))
       const cashOnDelivery = onlineOrders.filter(o => o.payment_method?.toLowerCase() === 'cod')
       const prepaid = onlineOrders.filter(o => o.payment_method?.toLowerCase() !== 'cod')
 

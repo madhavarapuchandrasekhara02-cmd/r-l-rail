@@ -22,40 +22,42 @@ export default function AdminAnalytics() {
     if (!data) return
 
     const now = new Date()
-    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
-    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+    // Normalize to midnight to prevent date-bucket misalignment across timezone boundaries
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const sevenDaysAgo = new Date(midnight.getTime() - 7 * 24 * 60 * 60 * 1000)
     const startOfMonthDate = new Date(now.getFullYear(), now.getMonth(), 1)
 
-    const thirtyDayOrders = data.orders || []
+    // Backend already filtered to Paid/Packed/Shipped/Delivered orders only
+    const validOrders = data.orders || []
     const topProds = data.topProducts || []
 
-    // Process Chart Data
+    // Process Chart Data — 30-day buckets aligned to midnight
     const dailyData: Record<string, any> = {}
     for (let i = 29; i >= 0; i--) {
-      const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000)
+      const d = new Date(midnight.getTime() - i * 24 * 60 * 60 * 1000)
       const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
       dailyData[dateStr] = { date: dateStr, orders: 0, sales: 0 }
     }
 
-    thirtyDayOrders.forEach((o: any) => {
+    validOrders.forEach((o: any) => {
       const dateStr = new Date(o.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
       if (dailyData[dateStr]) {
         dailyData[dateStr].orders += 1
-        dailyData[dateStr].sales += o.total || 0
+        dailyData[dateStr].sales += Number(o.total || 0)
       }
     })
     setChartData(Object.values(dailyData))
 
-    // Week Stats (Last 7 Days)
-    const weekOrders = thirtyDayOrders.filter((o: any) => new Date(o.created_at) >= sevenDaysAgo)
-    const weekCustomers = new Set(weekOrders.map((o: any) => o.customer_phone)).size
-    const weekSales = weekOrders.reduce((sum: number, o: any) => sum + (o.total || 0), 0)
+    // Week Stats (Last 7 Days) — only valid confirmed orders
+    const weekOrders = validOrders.filter((o: any) => new Date(o.created_at) >= sevenDaysAgo)
+    const weekCustomers = new Set(weekOrders.map((o: any) => o.customer_phone).filter(Boolean)).size
+    const weekSales = weekOrders.reduce((sum: number, o: any) => sum + Number(o.total || 0), 0)
     setWeekStats({ orders: weekOrders.length, customers: weekCustomers, sales: weekSales })
 
-    // Month Stats (Current Month)
-    const monthOrders = thirtyDayOrders.filter((o: any) => new Date(o.created_at) >= startOfMonthDate)
-    const monthCustomers = new Set(monthOrders.map((o: any) => o.customer_phone)).size
-    const monthSales = monthOrders.reduce((sum: number, o: any) => sum + (o.total || 0), 0)
+    // Month Stats (Current Month) — only valid confirmed orders
+    const monthOrders = validOrders.filter((o: any) => new Date(o.created_at) >= startOfMonthDate)
+    const monthCustomers = new Set(monthOrders.map((o: any) => o.customer_phone).filter(Boolean)).size
+    const monthSales = monthOrders.reduce((sum: number, o: any) => sum + Number(o.total || 0), 0)
     setMonthStats({ orders: monthOrders.length, customers: monthCustomers, sales: monthSales })
 
     // Top Products
