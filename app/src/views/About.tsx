@@ -133,7 +133,7 @@ export default function About() {
                     <h4 className="font-bold text-[#4A3525] uppercase tracking-widest text-[10px] md:text-xs mb-1.5">Contact</h4>
                     <p className="text-[#8B7355] leading-relaxed text-sm md:text-base">
                       <a href="tel:+916301204845" className="hover:text-[#B37943] transition-colors">+91 63012 04845</a><br />
-                      <a href="mailto:rootsandleaves2@gmail.com" className="hover:text-[#B37943] transition-colors">rootsandleaves2@gmail.com</a>
+                      <a href="mailto:rootsleaves2@gmail.com" className="hover:text-[#B37943] transition-colors">rootsleaves2@gmail.com</a>
                     </p>
                   </div>
                 </div>

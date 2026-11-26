@@ -44,8 +44,10 @@ export default function Contact() {
                       <Mail className="w-5 h-5 text-[#B37943]" />
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase tracking-widest text-[#8B7355] mb-1">Email</p>
-                      <p className="text-[#4A3525] font-medium">hello@rootsandleaves.co</p>
+                      <p className="text-[10px] uppercase tracking-widest text-[#8B7355] mb-1 font-semibold">Email</p>
+                      <a href="mailto:rootsleaves2@gmail.com" className="text-[#4A3525] font-medium hover:text-[#B37943] transition-colors break-all">
+                        rootsleaves2@gmail.com
+                      </a>
                     </div>
                   </div>
                   <div className="flex gap-4">
@@ -53,8 +55,10 @@ export default function Contact() {
                       <Phone className="w-5 h-5 text-[#B37943]" />
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase tracking-widest text-[#8B7355] mb-1">Phone</p>
-                      <p className="text-[#4A3525] font-medium">+91 98765 43210</p>
+                      <p className="text-[10px] uppercase tracking-widest text-[#8B7355] mb-1 font-semibold">Phone</p>
+                      <a href="tel:+916301204845" className="text-[#4A3525] font-medium hover:text-[#B37943] transition-colors">
+                        +91 63012 04845
+                      </a>
                     </div>
                   </div>
                   <div className="flex gap-4">
@@ -62,15 +66,18 @@ export default function Contact() {
                       <MapPin className="w-5 h-5 text-[#B37943]" />
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase tracking-widest text-[#8B7355] mb-1">Office</p>
-                      <p className="text-[#4A3525] font-medium">Bhopal, Madhya Pradesh, India</p>
+                      <p className="text-[10px] uppercase tracking-widest text-[#8B7355] mb-1 font-semibold">Office</p>
+                      <p className="text-[#4A3525] font-medium leading-relaxed">
+                        10-1-62, Chaitanya Nagar,<br />
+                        Gajuwaka, Andhra Pradesh, 530026
+                      </p>
                     </div>
                   </div>
                 </div>
                 
-                <div className="mt-10 pt-8 border-top border-[#E5C492]/20">
+                <div className="mt-10 pt-8 border-t border-[#E5C492]/20">
                   <p className="text-sm text-[#8B7355] italic mb-4 font-serif">Need instant help?</p>
-                  <a href="https://wa.me/919876543210" target="_blank" rel="noreferrer" className="inline-flex items-center gap-3 text-[#25D366] font-bold uppercase tracking-widest text-xs hover:opacity-80 transition-opacity">
+                  <a href="https://wa.me/916301204845?text=Hi%20Roots%20%26%20Leaves!%20I%20have%20a%20query%20about%20your%20products." target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-3 text-[#25D366] font-bold uppercase tracking-widest text-xs hover:opacity-80 transition-opacity">
                     <MessageCircle className="w-5 h-5" />
                     Chat on WhatsApp
                   </a>

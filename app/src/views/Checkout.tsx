@@ -419,7 +419,7 @@ export default function Checkout() {
                         </div>
                         <div className="space-y-2">
                           <label className="text-[10px] uppercase tracking-widest font-bold text-[#4A3525] ml-1">City</label>
-                          <input id="city" type="text" value={shippingInfo.city} onChange={e => { setShippingInfo(prev => ({...prev, city: e.target.value})); setErrors(prev => ({...prev, city: false})) }} className={getInputClass('city')} placeholder="Bhopal" />
+                          <input id="city" type="text" value={shippingInfo.city} onChange={e => { setShippingInfo(prev => ({...prev, city: e.target.value})); setErrors(prev => ({...prev, city: false})) }} className={getInputClass('city')} placeholder="City" />
                         </div>
                       </div>
                       <div className="mt-3 sm:mt-6 space-y-2">

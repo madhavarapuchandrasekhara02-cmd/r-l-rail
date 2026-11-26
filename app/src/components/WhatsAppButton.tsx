@@ -14,7 +14,7 @@ const WhatsAppButton = () => {
     return null;
   }
 
-  const phoneNumber = '918497925486';
+  const phoneNumber = '916301204845';
   const message = "Hi Roots & Leaves! I'm interested in your natural products.";
   const encodedMessage = encodeURIComponent(message);
   const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
