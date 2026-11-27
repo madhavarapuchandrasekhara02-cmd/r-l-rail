@@ -16,7 +16,6 @@ const config = {
     "/admin/*",
     "/api/*",
     "/checkout",
-    "/track",
     "/404",
     "/_next/*",
   ],
@@ -46,6 +45,12 @@ const config = {
       loc: "/contact",
       changefreq: "monthly",
       priority: 0.80,
+      lastmod: new Date().toISOString(),
+    },
+    {
+      loc: "/track",
+      changefreq: "weekly",
+      priority: 0.85,
       lastmod: new Date().toISOString(),
     },
     {
